@@ -1,0 +1,9 @@
+{
+  "appId": "com.mxlfall.grimorio",
+  "appName": "Grimório",
+  "webDir": "public",
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https"
+  }
+}
