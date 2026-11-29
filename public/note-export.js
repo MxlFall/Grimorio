@@ -74,7 +74,7 @@ function pdf(n){
  return prepare(n).then(d=>{
  closePreview();
  const overlay=E('section');overlay.id='grimNoteExport';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Exportar PDF');
- const head=E('header'),title=E('strong','Exportar PDF'),print=E('button','Imprimir / salvar'),download=E('button','Baixar PDF'),back=E('button','Voltar');for(const b of [print,download,back])b.type='button';head.append(title,print,download,back);
+ const head=E('header'),title=E('strong','Exportar PDF'),print=E('button','Imprimir / salvar'),download=E('button','Baixar PDF'),back=E('button','Voltar');for(const b of [print,download,back])b.type='button';back.dataset.pdfBack='true';head.append(title,print,download,back);
  const controls=E('div');controls.className='grim-pdf-options';
  function choices(label,name,values){const g=E('fieldset');g.append(E('legend',label));for(const [v,t] of values){const b=E('button',t);b.type='button';b.dataset.pdfOption=name;b.dataset.value=v;g.append(b)}controls.append(g);return g}
  choices('Formato da página','format',[['screen','Tela do aplicativo'],['a4','A4 retrato'],['landscape','A4 paisagem']]);
