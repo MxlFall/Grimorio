@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#302a24">
+  <meta name="description" content="Grimório — um espaço organizado para suas ideias, histórias e memórias.">
+  <link rel="icon" type="image/svg+xml" href="/grimorio-logo.svg">
+  <link rel="icon" type="image/webp" sizes="256x256" href="/grimorio-logo.webp">
+  <link rel="icon" type="image/png" sizes="192x192" href="/grimorio-icon-192.png">
+  <link rel="apple-touch-icon" href="/grimorio-icon-192.png">
+  <link rel="preload" as="image" href="/grimorio-lineart.webp">
+  <link rel="manifest" href="/manifest.webmanifest?v=542">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <style>.grim-booting .app-shell{visibility:hidden}#grimBootNotice{display:none}.grim-booting #grimBootNotice{display:grid;position:fixed;inset:0;place-items:center;background:var(--paper,#f2ede4);color:var(--ink,#302a24);font:14px system-ui,sans-serif;z-index:1000}.grim-boot-brand{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:24px}.grim-boot-logo{width:clamp(116px,40vw,180px);height:auto;aspect-ratio:1;object-fit:contain;display:block}.grim-boot-title{font:700 23px/1.25 Cinzel,Georgia,serif;letter-spacing:3px;color:var(--ink,#302a24)}.grim-boot-logo{background-color:var(--ink,#302a24);mask:url("/grimorio-lineart.webp") center/contain no-repeat;-webkit-mask:url("/grimorio-lineart.webp") center/contain no-repeat}</style>
+  <link rel="stylesheet" href="/styles.css?v=536">
+  <link rel="stylesheet" href="/vinculos.css?v=579">
+  <link rel="stylesheet" href="/gallery.css?v=535">
+  <link rel="stylesheet" href="/utility-ui.css?v=563">
+  <link rel="stylesheet" href="/sheet-fill.css?v=563">
+  <link rel="stylesheet" href="/interface-review.css?v=575">
+  <link rel="stylesheet" href="/compact-note-menus.css?v=558">
+  <link rel="stylesheet" href="/shared-menu-controls.css?v=559">
+  <link rel="stylesheet" href="/webchart-layout.css?v=562">
+  <link rel="stylesheet" href="/chronology.css?v=545">
+  <link rel="stylesheet" href="/chronology-menus.css?v=547">
+  <link rel="stylesheet" href="/chronology-library.css?v=565">
+  <link rel="stylesheet" href="/chronology-view.css?v=567">
+  <link rel="stylesheet" href="/chronology-editor.css?v=578">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <title>GRIMÓRIO</title>
+  <link rel="stylesheet" href="/selection-policy.css?v=580">
+  <script src="/selection-policy.js?v=580" defer></script>
+</head>
+<body class="grim-booting">
+  <script>(function(){try{const parsed=JSON.parse(localStorage.getItem('grimorio-app-settings')||'{}'),appSettings=parsed&&typeof parsed==='object'?parsed:{};function themeColor(value,fallback){const raw=String(value||'').trim();if(/^#[0-9a-f]{6}$/i.test(raw))return raw.toLowerCase();if(/^#[0-9a-f]{3}$/i.test(raw))return '#'+raw.slice(1).split('').map(x=>x+x).join('');const hex=rgb=>'#'+rgb.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');const rgb=/^rgb\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)\s*\)$/i.exec(raw);if(rgb&&rgb.slice(1).every(v=>Number.isFinite(Number(v))))return hex(rgb.slice(1).map(Number));const hsl=/^hsl\(\s*(-?[\d.]+)[,\s]+([\d.]+)%[,\s]+([\d.]+)%\s*\)$/i.exec(raw);if(hsl&&hsl.slice(1).every(v=>Number.isFinite(Number(v)))){const h=((Number(hsl[1])%360)+360)%360,s=Math.min(100,Number(hsl[2]))/100,l=Math.min(100,Number(hsl[3]))/100,c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2;const channels=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return hex(channels.map(v=>(v+m)*255))}return fallback}
+function themeRGB(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))}
+function themeMix(a,b,t){const x=themeRGB(a),y=themeRGB(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function themeLum(hex){const rgb=themeRGB(hex).map(v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]}
+function themeContrast(a,b){const x=themeLum(a),y=themeLum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function themeOn(bg){return themeContrast('#000000',bg)>=themeContrast('#ffffff',bg)?'#000000':'#ffffff'}
+function themeReadable(color,ink,surfaces,min=4.5){for(let i=0;i<=100;i++){const c=themeMix(color,ink,i/100);if(surfaces.every(s=>themeContrast(c,s)>=min))return c}return ink}
+function applyAppAppearance(){
+ const dark=appSettings.theme==='dark',parchment=appSettings.theme==='parchment',body=document.body;
+ const accent=themeColor(appSettings.accent,dark?'#b28c5c':parchment?'#806345':'#806344'),background=themeColor(appSettings.background,dark?'#211e1a':parchment?'#f1ede4':'#f2ede4');
+ const polarity=themeOn(background)==='#ffffff',extreme=polarity?'#ffffff':'#000000',away=polarity?'#000000':'#ffffff';
+ const preferred=polarity?'#eee7dc':'#302a24',ink=themeContrast(preferred,background)>=4.5?preferred:extreme;
+ const surface=t=>{const c=themeMix(background,polarity?'#ffffff':'#000000',t);return themeContrast(ink,c)>=4.5?c:themeMix(background,away,t)};
+ const lightCandidate=polarity?surface(.07):themeMix(background,parchment?'#faf7f0':'#fcf7ed',parchment?.25:.24),light=themeContrast(ink,lightCandidate)>=4.5?lightCandidate:surface(.06),deep=surface(.10);
+ const softCandidate=themeMix(background,accent,.14),soft=themeContrast(ink,softCandidate)>=4.5?softCandidate:themeMix(background,away,.08);
+ const surfaces=[background,light,deep,soft];
+ const readable=themeReadable(accent,ink,surfaces),muted=themeReadable(themeMix(ink,background,.42),ink,surfaces),danger=themeReadable(polarity?'#e59a91':'#a34e43',ink,surfaces);
+ const line=themeReadable(themeMix(background,ink,.25),ink,[background,light,deep],1.7);
+ body.classList.toggle('theme-dark',polarity);body.classList.toggle('theme-surface-dark',polarity);body.classList.toggle('theme-parchment',parchment);body.classList.toggle('tex',parchment);body.style.colorScheme=polarity?'dark':'light';
+ const vars={'--accent':accent,'--accent-ink':readable,'--on-accent':themeOn(accent),'--paper':background,'--paper-light':light,'--paper-deep':deep,'--accent-soft':soft,'--ink':ink,'--ink-soft':themeReadable(themeMix(ink,background,.18),ink,surfaces),'--muted':muted,'--line':line,'--danger':danger,'--on-danger':themeOn(danger),'--chrome-bg':dark?'#171512':parchment?'#2f2a24':'#302a24','--chrome-ink':'#f5ecdf'};
+ Object.entries(vars).forEach(([k,v])=>body.style.setProperty(k,v))
+}applyAppAppearance();for(const key of ['--paper','--ink','--chrome-bg','--chrome-ink'])document.documentElement.style.setProperty(key,document.body.style.getPropertyValue(key));document.documentElement.style.colorScheme=document.body.style.colorScheme}catch(e){console.warn('Aparência inicial indisponível',e)}})();</script>
+  <div id="grimBootNotice" role="status" aria-live="polite" aria-label="Carregando Grimório"><div class="grim-boot-brand"><span class="grim-boot-logo" aria-hidden="true"></span><strong class="grim-boot-title">GRIMÓRIO</strong></div></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-button" id="menuButton" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <button class="brand" id="homeButton" aria-label="Voltar ao início">
+        <span class="brand-name">GRIMÓRIO</span>
+        <span class="utility-name" id="utilityName">Pergaminhos</span>
+      </button>
+      <button class="icon-button" id="optionsButton" aria-label="Opções"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></button>
+    </header>
+    <div id="selectionBar" class="selection-bar hidden" aria-label="Ações de seleção">
+      <button data-selection="cancel" aria-label="Cancelar seleção"><span class="selection-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></span><small>Cancelar</small></button>
+      <button data-selection="all" aria-label="Marcar todas"><span class="selection-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></svg></span><small>Marcar todas</small></button>
+      <button data-selection="move" aria-label="Mover marcadas" disabled><span class="selection-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3zM12 3v10m-4-4 4 4 4-4"/></svg></span><small>Mover</small></button>
+      <button data-selection="delete" aria-label="Apagar marcadas" disabled><span class="selection-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7"/></svg></span><small>Apagar</small></button>
+    </div>
+
+    <main id="mainContent" class="main-content">
+      <section class="notes-screen" id="notesScreen">
+        <section id="noteViewer" class="note-viewer hidden" aria-label="Visualização da nota">
+          <div class="note-viewer-bar">
+            <button class="viewer-icon viewer-back" data-viewer-action="back" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M19 12H5m7 7-7-7 7-7"/></svg></button>
+            <div class="viewer-center-tools">
+              <button class="viewer-icon" data-viewer-action="pin" aria-label="Fixar nota"><svg viewBox="0 0 24 24"><path d="M8 4h8l-1 6 3 3v2H6v-2l3-3zM12 15v6"/></svg></button>
+              <button class="viewer-icon" data-viewer-action="favorite" aria-label="Favoritar nota"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg></button>
+              <button class="viewer-icon editor-history" data-editor-history="undo" aria-label="Desfazer" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></svg></button>
+              <button class="viewer-icon editor-history" data-editor-history="redo" aria-label="Refazer" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0 0 14h2"/></svg></button>
+              <button class="viewer-icon" data-viewer-action="move" aria-label="Mover nota"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3zM12 3v10m-4-4 4 4 4-4"/></svg></button>
+              <button class="viewer-icon viewer-edit" data-viewer-action="edit" aria-label="Editar nota"><svg viewBox="0 0 24 24"><path d="m4 16.5-.8 4.3 4.3-.8L19 8.5 15.5 5zM13.8 6.7l3.5 3.5"/></svg></button>
+            </div>
+            <button class="viewer-icon viewer-more" data-viewer-action="more" aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+          </div>
+          <article class="note-viewer-content"><div class="viewer-title-row"><button class="viewer-title-style" id="viewerTitleStyleButton" aria-label="Formatação do título" title="Formatação do título"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V21H6z"/><path d="M14 3.5v4h4M9 12h6M9 16h6"/></svg></button><h1 id="viewerNoteTitle"></h1><button class="viewer-title-tags" id="viewerTagsButton" aria-label="Editar tags"><svg viewBox="0 0 24 24"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9z"/><circle cx="8" cy="8" r="1.2"/></svg></button></div><div id="titleFormatPanel" class="title-format-panel hidden"></div><div id="viewerNoteBody"></div></article>
+          <div id="selectionFormatBar" class="selection-format-bar hidden" role="toolbar" aria-label="Formatação do texto selecionado">
+            <button type="button" data-selection-format="font" aria-label="Fonte" title="Fonte">A</button>
+            <button type="button" data-selection-format="size" aria-label="Tamanho" title="Tamanho">↕</button>
+            <button type="button" data-selection-format="bold" aria-label="Negrito" title="Negrito"><b>B</b></button>
+            <button type="button" data-selection-format="italic" aria-label="Itálico" title="Itálico"><i>I</i></button>
+            <button type="button" data-selection-format="underline" aria-label="Sublinhado" title="Sublinhado"><u>U</u></button>
+            <button type="button" data-selection-format="strike" aria-label="Tachado" title="Tachado"><s>S</s></button>
+            <button type="button" data-selection-format="color" aria-label="Cor da fonte" title="Cor da fonte">A̲</button>
+            <button type="button" data-selection-format="highlight" aria-label="Marcador" title="Marcador">▰</button>
+            <button type="button" data-selection-format="lock" aria-label="Bloquear ou desbloquear trecho" title="Bloquear/desbloquear"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button>
+          </div>
+          <div id="selectionFormatPanel" class="selection-format-panel hidden" aria-label="Opções de formatação"></div>
+          <div id="editorFixedBar" class="editor-fixed-bar hidden" role="toolbar" aria-label="Ferramentas de formatação">
+            <div class="fixed-tool-page" data-fixed-page="primary"><button type="button" data-fixed-tool="font" aria-label="Fonte" title="Fonte"><svg viewBox="0 0 24 24"><path d="M4 20 10 4h4l6 16M7 13h10"/></svg></button>
+<button type="button" data-fixed-tool="font-size" aria-label="Tamanho da fonte" title="Tamanho da fonte"><svg viewBox="0 0 24 24"><path d="M3 19 8 5h3l5 14M5 14h9M16 8h5M18.5 5.5v13"/></svg></button>
+<button type="button" data-fixed-tool="font-color" aria-label="Cor da fonte" title="Cor da fonte"><svg viewBox="0 0 24 24"><path d="M5 19 12 4l7 15M8 13h8"/><path d="M4 21h16"/></svg></button>
+<button type="button" data-fixed-tool="typing-bold" aria-label="Negrito na digitação" title="Negrito" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4h7a4 4 0 0 1 0 8H6zm0 8h8a4 4 0 0 1 0 8H6z"/></svg></button>
+<button type="button" data-fixed-tool="typing-italic" aria-label="Itálico na digitação" title="Itálico" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M10 4h8M6 20h8M14 4 10 20"/></svg></button>
+<button type="button" data-fixed-tool="typing-underline" aria-label="Sublinhado na digitação" title="Sublinhado" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4v8a6 6 0 0 0 12 0V4M4 21h16"/></svg></button>
+<button type="button" data-fixed-tool="typing-strike" aria-label="Tachado na digitação" title="Tachado" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M17 6c-1-2-9-3-9 2 0 4 10 3 10 8 0 5-9 5-11 1M3 12h18"/></svg></button>
+<button type="button" data-fixed-tool="typing-highlight" aria-label="Marca-texto na digitação" title="Marca-texto" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m14 3 7 7-9 9-7-7zM5 12l-2 7 7-2M3 22h18"/></svg></button>
+<button type="button" data-fixed-tool="align" aria-label="Alinhamento" title="Alinhamento"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
+<button type="button" data-fixed-tool="emoji" aria-label="Emojis" title="Emojis"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14s1.2 2 3.5 2 3.5-2 3.5-2M9 9h.01M15 9h.01"/></svg></button>
+<button type="button" data-fixed-tool="characters" aria-label="Caracteres especiais" title="Caracteres especiais"><svg viewBox="0 0 24 24"><path d="M4 20h6v-4a8 8 0 1 1 4 0v4h6"/></svg></button>
+<button type="button" data-fixed-tool="lock-line" aria-label="Bloquear linha" title="Bloquear linha" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button>
+<button type="button" data-fixed-tool="background" aria-label="Cor de fundo" title="Cor de fundo"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="10.5" cy="6.8" r="1"/><circle cx="15" cy="7.5" r="1"/><circle cx="17.5" cy="11" r="1"/></svg></button></div>
+            <div class="fixed-tool-page hidden" data-fixed-page="secondary"><button type="button" data-fixed-tool="add-photo" aria-label="Adicionar foto" title="Adicionar foto"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5L5 20"/></svg></button>
+<button type="button" data-fixed-tool="photo-slot" aria-label="Espaço para imagem" title="Espaço para imagem"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="3 2"/><path d="M12 8v8M8 12h8"/></svg></button>
+<button type="button" data-fixed-tool="photo-grid" aria-label="Grade de fotos" title="Grade de fotos"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></button>
+<button type="button" data-fixed-tool="illustrated-list" aria-label="Lista ilustrada" title="Lista ilustrada"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1"/><path d="M13 6h8M13 9h8M3 15h7v6H3zM13 16h8M13 19h8"/></svg></button>
+<button type="button" data-fixed-tool="bullet-list" aria-label="Lista com marcadores" title="Lista com marcadores"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/><path d="M9 6h11M9 12h11M9 18h11"/></svg></button>
+<button type="button" data-fixed-tool="number-list" aria-label="Lista numérica" title="Lista numérica"><svg viewBox="0 0 24 24"><path d="M4 5h2v4M4 9h3M4 13c0-1 3-1 3 0s-3 3-3 4h3M10 6h11M10 12h11M10 18h11"/></svg></button>
+<button type="button" data-fixed-tool="list" aria-label="Checklist" title="Checklist"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="5" rx="1"/><path d="m4.2 6.5 1.1 1.1 2-2.3M11 6.5h10M3 13h5M11 13h10M3 19.5h5M11 19.5h10"/></svg></button>
+<button type="button" data-fixed-tool="table" aria-label="Tabela" title="Tabela"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M9 4v16M15 4v16"/></svg></button>
+<button type="button" data-fixed-tool="divider" aria-label="Divisor horizontal" title="Divisor horizontal"><svg viewBox="0 0 24 24"><path d="M3 12h18M8 4h8M8 20h8"/></svg></button>
+<button type="button" data-fixed-tool="field" aria-label="Campo" title="Campo"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 16 10 8l4 8M8 13h4M17 8v8"/></svg></button>
+<button type="button" data-fixed-tool="preset-answer" aria-label="Resposta predefinida" title="Resposta predefinida"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h6m2-2 3 3 3-3"/></svg></button>
+<button type="button" data-fixed-tool="explanation" aria-label="Explicação" title="Explicação"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .5-1 1.2-1 2.2M12 17h.01"/></svg></button>
+<button type="button" data-fixed-tool="webchart" aria-label="Gráfico de Teia" title="Gráfico de Teia"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM12 2v20M3 7l18 10M21 7 3 17M12 7l5 3v5l-5 3-5-3v-5z"/></svg></button></div>
+            <button type="button" id="editorFixedSwitch" data-fixed-tool="switch-page" aria-label="Ferramentas secundárias" title="Ferramentas secundárias"><svg viewBox="0 0 24 24"><path d="m6 6 6 6-6 6m6-12 6 6-6 6"/></svg></button>
+          </div>
+          <button type="button" id="editorChromeToggle" class="editor-chrome-toggle hidden" aria-label="Minimizar barra do editor" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        </section>
+        <div class="content-toolbar">
+          <div><h1 id="sectionTitle">Minhas notas</h1><p class="subtle" id="sectionSubtitle">Suas ideias em um só lugar.</p></div>
+          <!-- Busca e organização ficam no menu de opções do cabeçalho. -->
+        </div>
+        <section id="noteSearchFilters" class="note-search-filters hidden" aria-label="Filtros de pesquisa"><div class="note-search-filter-row" data-search-group="scope"><button type="button" data-search-scope="current">Nesta área</button><button type="button" data-search-scope="all" aria-label="Todas as notas">Todas</button></div><div class="note-search-filter-row" data-search-group="field"><button type="button" data-search-field="all">Tudo</button><button type="button" data-search-field="title">Título</button><button type="button" data-search-field="content">Conteúdo</button><button type="button" data-search-field="tags">Tags</button></div><div id="noteSearchSummary" class="note-search-summary" aria-live="polite"></div></section>
+        <section id="tagsScreen" class="tags-screen hidden"><div class="tags-cloud" id="tagsCloud"></div><div id="taggedNotes" class="notes-list list"></div></section>
+        <div id="notesList" class="notes-list"></div>
+        <div id="emptyState" class="empty-state">
+          <div class="empty-mark"><svg viewBox="0 0 48 48"><path d="M9 9.5c6-2.2 11-1.6 15 1.5v28c-4-3.1-9-3.7-15-1.5zM39 9.5c-6-2.2-11-1.6-15 1.5v28c4-3.1 9-3.7 15-1.5z"/></svg></div>
+          <p class="empty-title">Nenhuma nota por aqui</p>
+          <p class="empty-description">Suas notas aparecerão nesta área.</p>
+        </div>
+        <button class="create-note" id="createNote" aria-label="Criar nota">＋</button>
+      </section>
+      <section class="utility-screen hidden" id="utilityScreen">
+        <div class="content-toolbar"><div><h1 id="utilityHeading">Utilidades</h1><p class="subtle">Ferramentas do seu Grimório.</p></div></div>
+        <div class="utility-grid" id="utilityGrid"></div>
+      </section>
+      <section class="settings-screen hidden" id="settingsScreen">
+        <div class="content-toolbar"><div><h1>Configurações</h1><p class="subtle">Personalize seu Grimório.</p></div></div>
+        <div class="settings-groups">
+          <section class="settings-group" data-settings-group="language"><button class="settings-group-toggle" type="button"><span>Idioma</span><span class="settings-chevron">⌄</span></button><div class="settings-group-content hidden" id="languageSettings"><div class="settings-choice-list" id="languageChoices"></div><div class="settings-actions"><button type="button" data-settings-cancel="language">Cancelar</button><button type="button" data-settings-apply="language">✓ Pronto</button></div></div></section>
+          <section class="settings-group" data-settings-group="appearance"><button class="settings-group-toggle" type="button"><span>Aparência</span><span class="settings-chevron">⌄</span></button><div class="settings-group-content hidden" id="appearanceSettings"><div class="settings-field"><button class="settings-sub-toggle" type="button" data-appearance-expand="theme">Tema <span>⌄</span></button><div class="settings-sub-content hidden" id="themeSettings"><div class="settings-choice-list" id="themeChoices"></div></div></div><div class="settings-field"><button class="settings-sub-toggle" type="button" data-appearance-expand="accent">Cor de destaque <span>⌄</span></button><div class="settings-sub-content hidden" id="accentSettings"><div id="accentChoices"></div><div class="settings-actions"><button type="button" data-appearance-cancel="accent">Cancelar</button><button type="button" data-appearance-apply="accent">✓ Pronto</button></div></div></div><div class="settings-field"><button class="settings-sub-toggle" type="button" data-appearance-expand="appBackground">Cor de fundo <span>⌄</span></button><div class="settings-sub-content hidden" id="appBackgroundSettings"><div id="appBackgroundChoices"></div><div class="settings-actions"><button type="button" data-appearance-cancel="appBackground">Cancelar</button><button type="button" data-appearance-apply="appBackground">✓ Pronto</button></div></div></div></div></section>
+          <section class="settings-group" data-settings-group="editor"><button class="settings-group-toggle" type="button"><span>Editor de Notas</span><span class="settings-chevron">⌄</span></button><div class="settings-group-content hidden" id="editorSettings">
+            <div class="settings-field"><button class="settings-sub-toggle" data-settings-expand="font">Fonte <span>⌄</span></button><div class="settings-sub-content hidden" id="fontChoices"></div></div>
+            <div class="settings-field"><button class="settings-sub-toggle" type="button" data-settings-expand="fontSize">Tamanho da fonte <span>⌄</span></button><div class="settings-sub-content hidden" id="fontSizeSettings"><div class="font-size-options" id="fontSizeChoices"></div><div class="settings-actions"><button type="button" data-editor-cancel="size">Cancelar</button><button type="button" data-editor-apply="size">✓ Pronto</button></div></div></div>
+            <div class="settings-field"><button class="settings-sub-toggle" type="button" data-settings-expand="fontColor">Cor da fonte <span>⌄</span></button><div class="settings-sub-content hidden" id="fontColorChoices"><div class="settings-actions"><button type="button" data-editor-cancel="color">Cancelar</button><button type="button" data-editor-apply="color">✓ Pronto</button></div></div></div>
+            <div class="settings-field"><button class="settings-sub-toggle" type="button" data-settings-expand="background">Fundo <span>⌄</span></button><div class="settings-sub-content hidden" id="backgroundChoices"><div class="settings-actions"><button type="button" data-editor-cancel="background">Cancelar</button><button type="button" data-editor-apply="background">✓ Pronto</button></div></div></div>
+          </div></section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <aside class="note-tags-panel hidden" id="noteTagsPanel" aria-label="Tags da nota"><div class="note-tags-panel-head"><span>Tags da nota</span><button id="closeNoteTags" aria-label="Fechar">×</button></div><form id="noteTagForm" class="note-tag-form"><input id="noteTagInput" type="text" autocomplete="off" placeholder="Escreva uma tag (#sem espaços)"><button type="submit">Adicionar</button></form><div id="noteTagList" class="note-tag-list"></div></aside>
+  <div class="scrim hidden" id="scrim"></div>
+  <aside class="side-panel hidden" id="sidePanel" aria-label="Menu lateral">
+    <div class="panel-top">
+      <div class="panel-brand">GRIMÓRIO</div>
+      <button class="panel-close" id="closeMenu" aria-label="Fechar menu">×</button>
+    </div>
+    <div class="shortcut-grid" id="shortcutGrid">
+      <button class="shortcut" data-dest="Início"><span class="shortcut-icon">⌂</span><span>Início</span></button>
+      <button class="shortcut" data-dest="Todas as Notas"><span class="shortcut-icon">▤</span><span>Todas</span></button>
+      <button class="shortcut" data-dest="Favoritas"><span class="shortcut-icon">☆</span><span>Favoritas</span></button>
+      <button class="shortcut" data-dest="Fixados"><span class="shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l-1 6 3 3v2H6v-2l3-3zM12 15v6"/></svg></span><span>Fixados</span></button>
+      <button class="shortcut" data-dest="Tags"><span class="shortcut-icon">⌗</span><span>Tags</span></button>
+      <button class="shortcut" data-dest="Matrizes"><span class="shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"/><path d="M8 8h2"/></svg></span><span>Matrizes</span></button>
+      <button class="shortcut" data-dest="Fichas"><span class="shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M11 12h5M11 16h5M8 12h.1M8 16h.1"/></svg></span><span>Fichas</span></button>
+      <button class="shortcut shortcut-slot" data-slot="0"><span class="shortcut-icon">＋</span><span>Atalho 1</span></button>
+      <button class="shortcut shortcut-slot" data-slot="1"><span class="shortcut-icon">＋</span><span>Atalho 2</span></button>
+      <button class="shortcut shortcut-slot" data-slot="2"><span class="shortcut-icon">＋</span><span>Atalho 3</span></button>
+    </div>
+    <div class="folder-heading"><span>Pastas</span><button id="addFolder" class="folder-add" aria-label="Criar pasta">＋</button></div>
+    <div class="folder-list" id="folderList">
+      <div class="folder-row"><span class="folder-name"><span class="folder-symbol">▱</span> Projetos</span><button class="folder-more" aria-label="Opções da pasta">⋮</button></div>
+      <div class="folder-row nested"><span class="folder-name"><span class="tree-elbow">└</span><span class="folder-symbol">▱</span> Personagens</span><button class="folder-more" aria-label="Opções da pasta">⋮</button></div>
+      <div class="folder-row"><span class="folder-name"><span class="folder-symbol">▱</span> Histórias</span><button class="folder-more" aria-label="Opções da pasta">⋮</button></div>
+    </div>
+    <div class="backup-sections hidden" id="backupSections">
+      <button type="button" class="backup-direct" data-backup-action="archived">Arquivados</button>
+      <details class="backup-accordion">
+        <summary>Backup Local</summary>
+        <div class="backup-accordion-content">
+          <button type="button" data-backup-action="export">Exportar · Guardar arquivo</button>
+          <button type="button" data-backup-action="import">Importar · Restaurar arquivo</button>
+          <small>Inclui notas, imagens, formatações, pastas e histórico de versões. A lixeira permanece apenas neste dispositivo.</small>
+        </div>
+      </details>
+      <details class="backup-accordion" id="driveBackupAccordion">
+        <summary>Google Drive</summary>
+        <div class="backup-accordion-content drive-backup-content">
+          <small>Envie cópias manualmente. Cada envio cria um arquivo separado na pasta “Grimório” do seu Google Drive.</small>
+          <button type="button" data-drive-action="upload">Enviar backup agora</button>
+          <button type="button" data-drive-action="refresh">Atualizar lista de cópias</button>
+          <div id="driveBackupList" class="drive-backup-list"><small>As cópias salvas aparecerão aqui.</small></div>
+          <p id="driveBackupStatus" class="drive-backup-status" aria-live="polite">Configure o acesso à conta Google na seção Login.</p>
+        </div>
+      </details>
+      <details class="backup-accordion" id="driveLoginAccordion">
+        <summary>Login</summary>
+        <div class="backup-accordion-content drive-backup-content">
+          <label for="driveClientId">ID do cliente OAuth</label>
+          <input id="driveClientId" type="text" autocomplete="off" spellcheck="false" placeholder="000000000000-....apps.googleusercontent.com">
+          <button type="button" data-drive-action="save-client">Salvar configuração</button>
+          <div class="drive-connect-row"><button type="button" id="driveConnect" data-drive-action="connect">Conectar conta Google</button><button type="button" id="driveDisconnect" data-drive-action="disconnect" class="hidden">Desconectar</button></div>
+        </div>
+      </details>
+    </div>
+    <input type="file" id="backupImportFile" accept=".json,application/json" hidden>
+    <div class="panel-bottom">
+      <button class="bottom-action" data-action="Lixeira"><span>♧</span><small>Lixeira</small></button>
+      <button class="bottom-action" data-action="Backup"><span>☁</span><small>Backup</small></button>
+      <button class="bottom-action" data-action="Configurações"><span>⚙</span><small>Config.</small></button>
+      <button class="bottom-action" data-action="Utilidades"><span>▦</span><small>Utilidades</small></button>
+    </div>
+  </aside>
+
+  <div class="popover hidden" id="optionsPopover" aria-label="Opções da utilidade"></div>
+  <div class="popover hidden" id="folderPopover">
+    <button data-folder-action="subfolder">Criar subpasta</button>
+    <button data-folder-action="move">Mover</button>
+    <button data-folder-action="delete" class="danger">Excluir</button>
+  </div>
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="dialog" role="dialog" aria-modal="true">
+      <div class="dialog-symbol hidden" id="dialogSymbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 3v7m6-7v7"/></svg></div>
+      <p class="dialog-title" id="dialogTitle">Tem certeza?</p>
+      <p class="dialog-copy" id="dialogCopy"></p>
+      <input class="dialog-input hidden" id="dialogInput" type="text" maxlength="40" autocomplete="off" placeholder="Digite um nome">
+      <div class="dialog-actions"><button class="quiet-button" id="dialogNo">Não</button><button class="primary-button" id="dialogYes">Sim</button></div>
+    </div>
+  </div>
+  <!-- -->
+  <script src="/media-store.js?v=580"></script>
+  <script>
+    (async()=>{
+      const release='580', appScripts=[['Galeria','/gallery-app.js?v=545'],['Cronologia','/chronology.js?v=578'],['Calculadora','/calculator.js?v=491'],['Aplicativo','/app.js?v=580'],['Exportação de notas','/note-export.js?v=576'],['Vínculos','/vinculos-app.js?v=579'],['Backup','/drive-backup.js?v=580']];
+      let stage='Armazenamento local';
+      const wait=ms=>new Promise(r=>setTimeout(r,ms));
+      const loadScript=(src,expected,retry=false)=>new Promise((resolve,reject)=>{
+        const script=document.createElement('script');script.src=src+(retry?(src.includes('?')?'&':'?')+'retry='+Date.now():'');
+        let runtimeError=null;const onError=e=>{if(e.filename&&e.filename.includes(src.split('?')[0]))runtimeError=e.error||Error('Erro ao executar '+expected)};
+        const cleanup=()=>{window.removeEventListener('error',onError);script.onload=null;script.onerror=null};
+        window.addEventListener('error',onError);
+        script.onload=()=>{cleanup();if(runtimeError){reject(runtimeError);return}resolve()};
+        script.onerror=()=>{cleanup();script.remove();const e=Error('Falha no carregamento do arquivo '+expected+'.');e.code='SCRIPT_LOAD';reject(e)};
+        document.body.append(script);
+      });
+      const safeStorage=()=>{const result={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith('grimorio-'))result[key]=localStorage.getItem(key)}return result};
+      function showRecovery(error){
+        console.error('Inicialização do Grimório:',stage,error);
+        const detail=String(error?.message||'Falha não identificada.').slice(0,240);
+        const diagnostic='Grimório v'+release+' | Etapa: '+stage+' | '+(error?.code||error?.name||'Erro')+' | '+detail;
+        // Keep the application hidden; partially initialized screens must never be edited.
+        document.body.classList.remove('grim-booting');document.getElementById('grimBootNotice')?.remove();
+        const shell=document.querySelector('.app-shell');if(shell){shell.style.visibility='hidden';shell.setAttribute('inert','')}
+        const panel=document.createElement('section');panel.id='grimRecovery';panel.setAttribute('role','alert');panel.style.cssText='position:fixed;inset:0;z-index:2147483647;overflow:auto;background:var(--paper,#f1ede4);color:var(--ink,#302a24);padding:28px 18px;font:14px/1.5 system-ui,sans-serif;box-sizing:border-box';
+        panel.innerHTML='<div style="max-width:440px;margin:0 auto;min-height:calc(100% - 8px);display:flex;flex-direction:column;justify-content:center;gap:14px"><header style="text-align:center"><strong style="font:700 22px Cinzel,Georgia,serif;letter-spacing:2px">GRIMÓRIO</strong><h2 style="font:600 18px system-ui;margin:16px 0 6px">Carregamento interrompido</h2><p style="margin:0">O aplicativo não pôde concluir a inicialização. Não limpe o armazenamento do navegador.</p></header><div style="background:var(--paper-light,#faf7f1);border:1px solid var(--line,#b7a995);border-radius:9px;padding:12px"><strong>Diagnóstico</strong><p id="grimRecoveryDetail" style="overflow-wrap:anywhere;margin:7px 0 0;white-space:pre-wrap"></p></div><button type="button" class="primary-button" data-retry> Tentar novamente </button><button type="button" class="quiet-button" data-copy>Copiar diagnóstico</button><button type="button" class="quiet-button" data-export>Salvar cópia de segurança local</button><button type="button" class="quiet-button" data-view>Consultar dados locais (somente leitura)</button><p data-recovery-status role="status" style="margin:0;overflow-wrap:anywhere"></p><div data-recovery-view hidden></div><small style="color:var(--muted,#806344)">A cópia de recuperação contém os dados disponíveis neste dispositivo. Não é enviada a nenhum servidor.</small></div>';
+        panel.querySelector('#grimRecoveryDetail').textContent=diagnostic;document.body.append(panel);
+        const status=panel.querySelector('[data-recovery-status]');
+        panel.querySelector('[data-retry]').onclick=()=>location.reload();
+        panel.querySelector('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(diagnostic);status.textContent='Diagnóstico copiado.'}catch(_){const ta=document.createElement('textarea');ta.value=diagnostic;ta.readOnly=true;panel.append(ta);ta.select();status.textContent='Selecione e copie o diagnóstico.'}};
+        panel.querySelector('[data-export]').onclick=async e=>{const button=e.currentTarget;button.disabled=true;status.textContent='Preparando cópia local…';try{
+          const storage=safeStorage();let images=[],imageError=null;
+          try{if(window.GrimorioMedia?.recoveryAssets){const result=await Promise.race([window.GrimorioMedia.recoveryAssets(),wait(15000).then(()=>{throw Error('Banco de imagens não respondeu.')})]);images=result.images;imageError=result.error}else imageError='Módulo de imagens indisponível.'}catch(err){imageError=String(err.message||err)}
+          const payload={format:'grimorio-recovery-raw-v1',createdAt:new Date().toISOString(),storage,images,imageError,diagnostic};
+          const url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Grimorio-recuperacao-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+          status.textContent=imageError?'Cópia dos dados locais preparada; algumas imagens não puderam ser incluídas. Guarde este arquivo.':'Cópia de recuperação preparada. Guarde este arquivo. Não é um backup comum do aplicativo.';
+        }catch(err){status.textContent='Não foi possível preparar a cópia: '+String(err.message||err)}finally{button.disabled=false}};
+        panel.querySelector('[data-view]').onclick=()=>{const host=panel.querySelector('[data-recovery-view]');host.hidden=!host.hidden;if(host.hidden)return;host.replaceChildren();try{
+          const storage=safeStorage(),groups=[['grimorio-notes','Pergaminhos'],['grimorio-archived-notes','Pergaminhos arquivados'],['grimorio-trash-notes','Pergaminhos na lixeira'],['grimorio-chronology','Cronologia'],['grimorio-vinculos-data','Vínculos'],['grimorio-calendar','Calendário']];let found=0;
+          for(const [key,label] of groups){if(!storage[key])continue;let rows;try{const parsed=JSON.parse(storage[key]);rows=Array.isArray(parsed)?parsed:parsed?.trees;if(!Array.isArray(rows))continue}catch(_){continue}if(!rows.length)continue;
+            const group=document.createElement('details');group.style.cssText='padding:10px 0;border-top:1px solid var(--line,#b7a995)';const summary=document.createElement('summary');summary.textContent=label+' ('+rows.length+')';group.append(summary);
+            for(const item of rows){if(!item||typeof item!=='object')continue;found++;const row=document.createElement('details');row.style.cssText='padding:8px 10px;overflow-wrap:anywhere';const name=document.createElement('summary');name.textContent=String(item.title||item.name||'Sem título');row.append(name);row.addEventListener('toggle',()=>{if(!row.open||row.querySelector('pre'))return;const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;word-break:break-word;font:13px/1.5 system-ui;margin:10px 0';if(Array.isArray(item.events)){pre.textContent=item.events.map(e=>String(e?.date?.year??'')+' — '+String(e?.title||'')+(e?.note?'\n'+e.note:'')).join('\n\n')}else{const raw=String(item.content||item.text||item.html||item.body||'');const doc=new DOMParser().parseFromString(raw,'text/html');pre.textContent=doc.body.textContent||'Sem texto disponível.'}row.append(pre)});group.append(row)}
+            host.append(group)
+          }if(!found)host.textContent='Nenhum registro de texto legível foi encontrado. A cópia de recuperação pode conter outros dados.';
+        }catch(err){host.textContent='Não foi possível consultar o armazenamento neste navegador.'}};
+      }
+      function showMissingImages(){
+        const media=window.GrimorioMedia,report=media.missingReport?.()||[];if(!report.length)return;
+        const button=document.createElement('button');button.id='grimMissingImages';button.type='button';button.textContent=report.length+' imagem(ns) indisponível(is) · Recuperar';button.style.cssText='position:fixed;z-index:900;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 24px);padding:7px 12px;border-radius:8px;border:1px solid var(--line,#b7a995);background:var(--paper-light,#faf7f1);color:var(--ink,#302a24);box-shadow:0 2px 8px #0002;font:600 11px system-ui;white-space:nowrap';document.body.append(button);
+        const open=()=>{const panel=document.createElement('section');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Recuperação de imagens');panel.style.cssText='position:fixed;inset:0;z-index:2147483647;overflow:auto;background:var(--paper,#f1ede4);color:var(--ink,#302a24);padding:26px 18px;font:14px/1.5 system-ui;box-sizing:border-box';
+          panel.innerHTML='<div style="max-width:440px;margin:auto;display:grid;gap:12px"><h2 style="font:600 18px system-ui;margin:0">Imagens indisponíveis</h2><p style="margin:0">Os registros estão acessíveis. Os originais ausentes aparecem com uma marca temporária e suas referências são preservadas. Você pode selecionar um backup anterior ou os arquivos originais para tentar recuperá-los.</p><div data-missing-list></div><input type="file" data-recover-files accept="image/*,.json,application/json" multiple hidden><button type="button" class="primary-button" data-recover>Selecionar originais ou backup</button><button type="button" class="quiet-button" data-backup>Salvar cópia de recuperação local</button><button type="button" class="quiet-button" data-close>Voltar ao aplicativo</button><p data-status role="status" style="margin:0"></p></div>';
+          const list=panel.querySelector('[data-missing-list]'),status=panel.querySelector('[data-status]'),files=panel.querySelector('[data-recover-files]');const draw=()=>{const rows=media.missingReport();list.replaceChildren();const count=document.createElement('strong');count.textContent=rows.length+' original(is) não localizado(s)';list.append(count);for(const row of rows){const line=document.createElement('div');line.style.cssText='border-top:1px solid var(--line,#b7a995);padding:6px 0;overflow-wrap:anywhere;font-size:12px';line.textContent=row.locations.map(l=>l.sourceLabel+' — '+l.title).join(' · ')||'Referência armazenada';list.append(line)}};
+          panel.querySelector('[data-close]').onclick=()=>panel.remove();panel.querySelector('[data-recover]').onclick=()=>files.click();files.onchange=async()=>{const recover=panel.querySelector('[data-recover]');recover.disabled=true;status.textContent='Verificando arquivos…';try{const result=await media.recoverMissingFiles([...files.files]);draw();status.textContent=result.recovered+' imagem(ns) recuperada(s). '+result.remaining+' restante(s). '+(result.errors.length?'Alguns arquivos não puderam ser usados. ':'')+(result.recovered?'Recarregue a página para visualizar os originais.':'Nenhuma correspondência exata encontrada.');if(result.recovered){const reload=document.createElement('button');reload.className='primary-button';reload.textContent='Recarregar aplicativo';reload.onclick=()=>location.reload();status.after(reload)}}catch(err){status.textContent='Não foi possível recuperar: '+String(err.message||err)}finally{recover.disabled=false;files.value=''}};
+          panel.querySelector('[data-backup]').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{status.textContent='Preparando cópia…';const storage=safeStorage(),result=await media.recoveryAssets(),payload={format:'grimorio-recovery-raw-v1',createdAt:new Date().toISOString(),storage,images:result.images,imageError:result.error,missing:media.missingReport().map(x=>x.id)},url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Grimorio-recuperacao-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='Cópia preparada. Os originais ausentes não estão incluídos; as referências continuam preservadas.'}catch(err){status.textContent='Não foi possível preparar a cópia: '+String(err.message||err)}finally{b.disabled=false}};
+          draw();document.body.append(panel);
+        };
+        button.onclick=open;
+      }
+      try{
+        const fontsReady=document.fonts&&typeof Promise.allSettled==='function'?Promise.allSettled([document.fonts.load('400 14px "Source Sans 3"'),document.fonts.load('600 14px "Source Sans 3"'),document.fonts.load('700 17px Cinzel')]):Promise.resolve();
+        stage='Verificação de dados e imagens';if(!window.GrimorioMedia)await loadScript('/media-store.js?v=580','Armazenamento',true);
+        try{await window.GrimorioMedia.preload()}catch(err){if(['AbortError','UnknownError','InvalidStateError','NotReadableError','QuotaExceededError'].includes(err?.name)||err?.code==='IMAGE_DB_BLOCKED'){await wait(700);await window.GrimorioMedia.preload()}else throw err}
+        stage='Migração de imagens antigas';await window.GrimorioMedia.migrateLegacy();
+        for(const [name,src] of appScripts){stage='Carregamento: '+name;try{await loadScript(src,name)}catch(err){if(err.code!=='SCRIPT_LOAD')throw err;await wait(350);await loadScript(src,name,true)}}
+        stage='Conclusão';await Promise.race([fontsReady,wait(2200)]);document.body.classList.remove('grim-booting');document.getElementById('grimBootNotice')?.remove();try{showMissingImages()}catch(err){console.warn('Aviso de imagens indisponível',err)}
+      }catch(error){showRecovery(error)}
+    })();
+  </script>
+</body>
+</html>

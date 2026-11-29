@@ -1,0 +1,8 @@
+/* Selection is restricted to real editable controls. */
+html,body{ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none; }
+html body *{-webkit-user-select:inherit;user-select:inherit}
+html body :is(input:not([readonly]):not([disabled]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]):not([type=color]),textarea:not([readonly]):not([disabled]),[contenteditable="true"],[contenteditable="plaintext-only"]){-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default}
+html body :is([contenteditable="false"],input[readonly],textarea[readonly],input[disabled],textarea[disabled],button,select,[role="button"],[data-text-locked="true"]){-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none}
+#viewerNoteBody[contenteditable="false"]{-webkit-user-select:none!important;user-select:none!important}
+#viewerNoteBody[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}
+html body img{-webkit-user-drag:none}
