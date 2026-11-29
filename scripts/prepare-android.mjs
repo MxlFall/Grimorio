@@ -16,4 +16,7 @@ for(const [density,size] of [["mdpi",192],["hdpi",192],["xhdpi",192],["xxhdpi",5
   const dest="android/app/src/main/res/mipmap-"+density;mkdirSync(dest,{recursive:true});
   for(const name of ["ic_launcher.png","ic_launcher_round.png"])cpSync("public/grimorio-icon-"+size+".png",dest+"/"+name);
 }
+const nativeDir="android/app/src/main/java/com/mxlfall/grimorio";
+mkdirSync(nativeDir,{recursive:true});
+for(const name of ["MainActivity.java","GrimorioFilesPlugin.java"])cpSync("native/android/"+name,nativeDir+"/"+name);
 console.log("Android preparado: "+version+" ("+code+"). Ainda não assinado.");

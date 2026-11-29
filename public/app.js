@@ -265,8 +265,19 @@ async function buildLocalBackup(){
  validateLocalBackup(payload);return payload
 }
 
-function downloadLocalBackup(payload,suffix=''){const json=JSON.stringify(payload);const blob=new Blob([json],{type:'application/json;charset=utf-8'});if(blob.size>300*1024*1024)throw Error('O backup ultrapassa o limite de restauração de 300 MB.');const url=URL.createObjectURL(blob),link=document.createElement('a'),now=new Date(),date=[String(now.getDate()).padStart(2,'0'),String(now.getMonth()+1).padStart(2,'0'),now.getFullYear()].join('-'),time=[String(now.getHours()).padStart(2,'0'),String(now.getMinutes()).padStart(2,'0'),String(now.getSeconds()).padStart(2,'0')].join('-');link.href=url;link.download='Grimório ['+date+'] ('+time+')'+(suffix?' - cópia de segurança':'')+'.json';link.style.display='none';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return true}
-function closeBackupSections(){const sections=$('#backupSections');if(!sections)return;sections.querySelectorAll('details[open]').forEach(item=>item.removeAttribute('open'));sections.classList.add('hidden')}window.closeBackupSections=closeBackupSections;async function exportLocalBackup(){try{toast('Preparando backup…',2600,'loading');const payload=await buildLocalBackup();downloadLocalBackup(payload);const count=payload.data.missingMediaIds.length;toast('Backup preparado.');closeBackupSections();showNoteDetails(count?'Backup com imagens ausentes':'Backup exportado','O arquivo JSON foi preparado para salvar no dispositivo. '+(count?count+' original(is) de imagem ausente(s). As referências foram mantidas para recuperação futura. Guarde também os backups anteriores.':'Guarde-o em um local seguro.'))}catch(error){console.error(error);toast('Falha ao exportar backup.',4200,'error');showNoteDetails('Falha ao exportar backup',error.message||'Não foi possível criar o arquivo de backup.')}}
+let localBackupBusy=false;
+async function downloadLocalBackup(payload,suffix=''){
+ const blob=new Blob([JSON.stringify(payload)],{type:'application/json;charset=utf-8'});
+ if(blob.size>300*1024*1024)throw Error('O backup ultrapassa o limite de restauração de 300 MB.');
+ const now=new Date(),pad=n=>String(n).padStart(2,'0'),date=[pad(now.getDate()),pad(now.getMonth()+1),now.getFullYear()].join('-'),time=[pad(now.getHours()),pad(now.getMinutes()),pad(now.getSeconds())].join('-'),name='Grimório ['+date+'] ('+time+')'+(suffix?' - cópia de segurança':'')+'.json';
+ if(window.GrimorioAndroidFiles?.isAndroid())return await window.GrimorioAndroidFiles.saveBackup(blob,name);
+ const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;link.style.display='none';document.body.append(link);try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}return null;
+}
+function closeBackupSections(){const sections=$('#backupSections');if(!sections)return;sections.querySelectorAll('details[open]').forEach(item=>item.removeAttribute('open'));sections.classList.add('hidden')}window.closeBackupSections=closeBackupSections;async function exportLocalBackup(){if(localBackupBusy)return;localBackupBusy=true;try{
+ toast('Preparando backup…',2600,'loading');const payload=await buildLocalBackup();const saved=await downloadLocalBackup(payload);const count=payload.data.missingMediaIds.length;
+ toast(saved?'Backup salvo em Documents/Grimório.':'Backup preparado.');closeBackupSections();showNoteDetails(count?'Backup com imagens ausentes':'Backup exportado',(saved?'Arquivo salvo em '+saved.path+'. ':'O arquivo JSON foi preparado para salvar no dispositivo. ')+(count?count+' original(is) de imagem ausente(s). As referências foram mantidas para recuperação futura. Guarde também os backups anteriores.':'Guarde-o em um local seguro.'));
+ }catch(error){if(error.code==='CANCELLED')return;console.error(error);toast('Falha ao exportar backup.',4200,'error');showNoteDetails('Falha ao exportar backup',error.message||'Não foi possível criar o arquivo de backup.')}finally{localBackupBusy=false}}
+
 function validateLocalBackup(payload){
  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v),id=v=>typeof v==='string'&&!!v.trim()||Number.isSafeInteger(v)&&v>0,fail=label=>{throw Error('O backup contém dados inválidos: '+label+'.')};
  if(!obj(payload)||payload.format!==BACKUP_FORMAT||![1,2,3,4,5,BACKUP_SCHEMA_VERSION].includes(payload.schemaVersion)||!obj(payload.data))throw Error('Este arquivo não é um backup compatível do Grimório.');
@@ -355,7 +366,13 @@ function importLocalBackupFile(file){
  },{label:'Mesclar',destructive:false})
  };reader.readAsText(file)
 }
-function openLocalBackupImport(){const input=$('#backupImportFile');if(input){input.value='';input.click()}}
+async function openLocalBackupImport(){
+ if(localBackupBusy||backupMergeBusy)return;
+ if(window.GrimorioAndroidFiles?.isAndroid()){
+  localBackupBusy=true;try{const file=await window.GrimorioAndroidFiles.pickBackup();if(file)importLocalBackupFile(file)}catch(error){if(error.code!=='CANCELLED')showNoteDetails('Falha ao abrir backup',error.message||'Não foi possível abrir Documents/Grimório.')}finally{localBackupBusy=false}return
+ }
+ const input=$('#backupImportFile');if(input){input.value='';input.click()}
+}
 function toolButton(key,label,action,active=false){return '<button class="option-tool'+(active?' active':'')+'" data-action="'+action+'">'+iconSvg(optionIcons[key]||optionIcons.view)+'<span>'+label+'</span></button>'}
 let utilityOptionAnchor=null;
 function fitUtilityOptions(){if(optionsPopover.classList.contains('hidden'))return;const vv=window.visualViewport,top=vv?.offsetTop||0,bottom=top+(vv?.height||window.innerHeight),anchor=utilityOptionAnchor?.isConnected?utilityOptionAnchor:$('#optionsButton'),r=anchor?.getBoundingClientRect();if(!r)return;const room=Math.max(40,bottom-top-12);optionsPopover.style.maxHeight=room+'px';const h=Math.min(optionsPopover.scrollHeight+2,room);const below=r.bottom+6,above=r.top-h-6;const y=below+h<=bottom-6?below:above>=top+6?above:Math.max(top+6,bottom-h-6);optionsPopover.style.top=y+'px';optionsPopover.style.maxHeight=Math.max(40,bottom-y-6)+'px';optionsPopover.style.overflowY='auto'}

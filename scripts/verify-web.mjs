@@ -9,7 +9,7 @@ const required = [
   "compact-note-menus.css", "shared-menu-controls.css", "webchart-layout.css",
   "chronology.css", "chronology-editor.css", "chronology-library.css",
   "chronology-menus.css", "chronology-view.css", "selection-policy.css",
-  "selection-policy.js", "manifest.webmanifest", "cara.png", "coroa.png",
+  "selection-policy.js", "android-files.js", "manifest.webmanifest", "cara.png", "coroa.png",
   "grimorio-icon-192.png", "grimorio-icon-512.png", "grimorio-lineart.webp",
   "grimorio-logo.svg", "grimorio-logo.webp", "icon.svg"
 ];

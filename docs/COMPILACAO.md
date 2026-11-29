@@ -12,3 +12,7 @@ O workflow android-check verifica a compilação na branch de preparação. Não
 O login web do Google não é carregado na versão Android; a autenticação nativa do Drive será implementada separadamente. A ausência de rede não deve impedir o início. É necessário validar esse comportamento em Android, junto com backups, seleção, SAF, botões de navegação, permissões e exportações.
 
 A aplicação não está pronta para distribuição. Não instalar builds com assinatura de depuração para dados que devem sobreviver a atualizações futuras. Não criar a chave definitiva até confirmar o identificador com.mxlfall.grimorio.
+
+## Backup local nativo (em validação)
+
+A integração SAF está em native/android/GrimorioFilesPlugin.java, com transporte em public/android-files.js. O primeiro uso solicita autorização persistente exclusivamente para o diretório primário Documents/Grimório, através do seletor de pasta do Android. O usuário deve criar a pasta no seletor se não existir. Pastas diferentes são recusadas. Importação lista os JSON da pasta, exportação grava em blocos, verifica tamanho e SHA-256 do arquivo gravado e só depois finaliza o nome .json. Cancelamento não modifica backups existentes. Não há permissão MANAGE_EXTERNAL_STORAGE. O fluxo de validação e mesclagem do backup permanece no código web. Testar seletor e persistência da permissão em Android real, pastas ausentes, cancelamento, arquivos grandes, armazenamento cheio e restauração antes de distribuir.
