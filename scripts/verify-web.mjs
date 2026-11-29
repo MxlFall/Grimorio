@@ -22,7 +22,7 @@ if (missing.length) {
   process.exit(1);
 }
 const config = JSON.parse(readFileSync("capacitor.config.json", "utf8"));
-if (config.server?.url || config.webDir !== "public") {
+if (config.server?.url || config.webDir !== "dist/web") {
   console.error("O APK precisa carregar a aplicação localmente, não por URL remota.");
   process.exit(1);
 }

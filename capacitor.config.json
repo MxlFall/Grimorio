@@ -1,9 +1,12 @@
 {
   "appId": "com.mxlfall.grimorio",
   "appName": "Grimório",
-  "webDir": "public",
+  "webDir": "dist/web",
   "server": {
     "hostname": "localhost",
     "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
   }
 }

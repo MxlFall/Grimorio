@@ -1,0 +1,35 @@
+name: Verificação Android (sem distribuição)
+on:
+  push:
+    branches: [preparacao-android]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Dependências
+        run: |
+          if test -f package-lock.json; then npm ci --ignore-scripts; else npm install --ignore-scripts; fi
+      - name: Validar e montar recursos locais
+        run: npm run prepare:android
+      - name: Compilar release de verificação (não assinado)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Guardar lockfile gerado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-lockfile
+          path: package-lock.json
+          if-no-files-found: warn
