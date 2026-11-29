@@ -57,7 +57,7 @@ const driveSource=readFileSync("public/drive-backup.js","utf8");
 function driveFixture({days=1,last=0,accountId="a",wrongAccount=false,failUpload=false}={}){
  const account={email:"test@example.invalid",id:"a"},storage=new Map([["grimorio-drive-account-v1",JSON.stringify(account)],["grimorio-drive-auto-v1",JSON.stringify({days,last,accountId})]]);
  const calls=[],requests=[],timers=[],listeners={};const elements=new Map();
- function el(id){if(!elements.has(id))elements.set(id,{value:"",textContent:"",classList:{add(){},remove(){},toggle(){}},addEventListener(type,fn){listeners[id+":"+type]=fn},replaceChildren(){},setAttribute(){},removeAttribute(){}});return elements.get(id)}
+ function el(id){if(!elements.has(id))elements.set(id,{value:"",textContent:"",closest(){return null},classList:{add(){},remove(){},toggle(){}},addEventListener(type,fn){listeners[id+":"+type]=fn},replaceChildren(){},setAttribute(){},removeAttribute(){}});return elements.get(id)}
  const document={hidden:false,body:{classList:{contains(){return false}}},getElementById:el,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(type,fn){listeners[type]=fn}};
  const window={GrimorioAndroidFiles:{isAndroid:()=>true},Capacitor:{Plugins:{GrimorioDrive:{async authorize(options){calls.push(options);return {accessToken:"fake"}}}}},addEventListener(type,fn){listeners[type]=fn}};
  const fetch=async(url,opts={})=>{requests.push({url,opts});if(url.includes("/about?"))return {ok:true,json:async()=>({user:{emailAddress:account.email,permissionId:wrongAccount?"b":"a"}})};if(url.includes("/upload/"))return {ok:!failUpload,status:503,json:async()=>failUpload?{error:{message:"Offline"}}:{id:"copy"}};return {ok:true,json:async()=>({files:[{id:"folder"}]})}};
