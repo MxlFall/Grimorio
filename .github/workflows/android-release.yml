@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       release_confirmed:
-        description: "Confirma que os testes e a revisão de segurança foram concluídos?"
+        description: "Gerar APK beta assinado para testes no aparelho (sem dados reais)?"
         required: true
         type: boolean
         default: false
@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -35,6 +37,10 @@ jobs:
           npm ci --ignore-scripts
           export GRIMORIO_VERSION_CODE=$((580 + GITHUB_RUN_NUMBER))
           npm run prepare:android
+      - name: Instalar Chromium para a validação offline
+        run: npx playwright install --with-deps chromium
+      - name: Revalidar armazenamento e restauração
+        run: npm run test:web
       - name: Compilar release sem assinatura
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
@@ -57,13 +63,17 @@ jobs:
           test -f "$apk"
           mkdir -p release
           "$tools/zipalign" -P 16 -f 4 "$apk" "$RUNNER_TEMP/grimorio-aligned.apk"
-          output="release/Grimorio-$((580 + GITHUB_RUN_NUMBER)).apk"
+          output="release/Grimorio-beta-$((580 + GITHUB_RUN_NUMBER)).apk"
           "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias grimorio --ks-pass env:GRIMORIO_KEYSTORE_PASSWORD --key-pass env:GRIMORIO_KEYSTORE_PASSWORD --out "$output" "$RUNNER_TEMP/grimorio-aligned.apk"
           "$tools/apksigner" verify --verbose --print-certs "$output" > release/certificado.txt
           "$tools/zipalign" -c -P 16 4 "$output"
           expected="$(printf '%s' "$EXPECTED_CERT" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' release/certificado.txt | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           [[ "$expected" =~ ^[0-9a-f]{64}$ && "$actual" == "$expected" ]] || { echo "Certificado diferente do esperado; APK não será disponibilizado."; exit 1; }
+          test -x "$tools/aapt"
+          "$tools/aapt" dump badging "$output" > "$RUNNER_TEMP/grimorio-badging.txt"
+          grep -F "package: name='com.mxlfall.grimorio' versionCode='$((580 + GITHUB_RUN_NUMBER))'" "$RUNNER_TEMP/grimorio-badging.txt" >/dev/null
+          head -n 1 "$RUNNER_TEMP/grimorio-badging.txt" > release/identidade.txt
           (cd release && sha256sum ./*.apk > SHA256SUMS.txt)
       - name: Disponibilizar APK assinado no repositório privado
         uses: actions/upload-artifact@v4

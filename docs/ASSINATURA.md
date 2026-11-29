@@ -1,10 +1,10 @@
 # Assinatura definitiva do Grimório
 
-**Não execute a distribuição antes de validar os backups, as exportações, o Drive e o comportamento Android.** O repositório permanece privado. Esta rotina não cria chaves automaticamente.
+**O primeiro APK assinado é exclusivamente beta, para validar no aparelho com dados fictícios. Não migre a base real antes de testar restauração e atualização.** O repositório permanece privado. Esta rotina não cria chaves automaticamente.
 
 ## Identidade
 
-- Identificador proposto: `com.mxlfall.grimorio`. Confirmar antes da primeira instalação assinada e do OAuth.
+- Identificador adotado para o beta: `com.mxlfall.grimorio`. Manter nas próximas versões e no cliente OAuth Android.
 - Chave única de release sob responsabilidade do proprietário.
 - Alias `grimorio`, arquivo PKCS12, senha forte.
 - Origem WebView `https://localhost` permanece estável.
@@ -34,3 +34,7 @@ Ativar Google Drive API no projeto Google Cloud do proprietário; configurar con
 ## Antes de instalar a primeira versão
 
 Testar o APK assinado em dispositivo sem dados de produção; testar restauração e atualização assinada com versionCode maior antes de transferir a base real. Não instalar builds de depuração para dados que precisam permanecer em futuras atualizações.
+
+## Primeira compilação beta
+
+Os Secrets do repositório e a variável pública de certificado são cadastrados pelo proprietário. O workflow roda apenas manualmente na main, com a confirmação de teste beta; reinstala as dependências fixadas, repete os testes automatizados e confere assinatura, identificador e versionCode. Em Actions → APK assinado do Grimório → Run workflow, selecione main, marque a confirmação de beta e execute. O artefato privado grimorio-apk-assinado contém o APK beta, impressões digitais e hashes. O ambiente android-release pode exigir aprovação, conforme configuração do proprietário. Não usar dados reais nesta fase.

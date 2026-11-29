@@ -35,3 +35,7 @@ O workflow android-release é manual, restrito à main e ao ambiente android-rel
 ## Testes de regressão
 
 O CI executa testes unitários com um simulador do transporte nativo (blocos, cancelamento e erros) e Chromium em contexto isolado, com tráfego externo bloqueado. Valida backup v5/v6, imagem original presente/ausente, lixeiras, rascunho e integridade. Somente após compilação e testes aprovados, um job separado pode registrar o package-lock.json validado, com permissão de escrita limitada a esse job e sem push forçado. Não substitui testes físicos Android nem validação do OAuth real.
+
+## Liberação de beta privado
+
+A validação 46304608774 aprovou os cinco testes de transporte, abertura offline, integridade e restauração de backup v5, v6 e v6 com original ausente; a compilação Gradle e o registro do lockfile também passaram. A main recebe esta base validada e o workflow manual de beta, que repete os testes antes da assinatura. A autorização real do Drive, os testes físicos de exportação/armazenamento e a atualização de um APK assinado para outro permanecem pendentes. Não publicar nem migrar dados reais antes de concluir esses testes.
