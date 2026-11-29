@@ -1984,3 +1984,36 @@ window.PergaminhosFeedback=toast;
  window.addEventListener('resize',refreshToolsPosition);window.addEventListener('scroll',refreshToolsPosition,true);window.visualViewport?.addEventListener('resize',refreshToolsPosition);window.visualViewport?.addEventListener('scroll',refreshToolsPosition);
  body.querySelectorAll('.illustrated-group').forEach(updateGroupSize);
 })();
+/* Android system back delegates to existing UI actions, preserving editing safeguards. */
+(function installAndroidBack(){
+ const cap=window.Capacitor;if(!window.GrimorioAndroidFiles?.isAndroid()||!cap)return;
+ const nativeApp=cap.Plugins?.App||cap.registerPlugin?.('App');if(!nativeApp?.addListener)return;
+ const visible=el=>!!el&&!el.hidden&&!el.classList.contains('hidden')&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
+ const click=selector=>{const el=document.querySelector(selector);if(!visible(el)||el.disabled)return false;el.click();return true};
+ let last=0;
+ async function back(){
+  if(Date.now()-last<180)return;last=Date.now();
+  if(document.getElementById('backupMergeOverlay')||localBackupBusy||backupMergeBusy)return;
+  if(visible($('#modalBackdrop'))){if(!click('#modalBackdrop .details-close'))click('#dialogNo');return}
+  for(const selector of ['#imageViewer [data-iv-close]','#photoSlotCrop [data-slot-crop-cancel]','.illustrated-crop [data-crop-cancel]','#noteElementDialog [data-element-close]','#folderHistoryOverlay [data-folder-history-close]','.note-version-preview [data-version-action="close"]'])if(click(selector))return;
+  if(visible($('#backupSections'))){closeBackupSections();return}
+  if(visible($('#editorEmojiPanel'))){closeEmojiPanel();return}
+  if(visible($('#noteTagsPanel'))){closeNoteTagsPanel();return}
+  if(visible($('#optionsPopover'))||visible($('#folderPopover'))){closePopovers();return}
+  if(visible($('#selectionFormatPanel'))||visible($('#titleFormatPanel'))){$('#selectionFormatPanel')?.classList.add('hidden');$('#titleFormatPanel')?.classList.add('hidden');return}
+  if(visible($('#scrim'))){closeMenu();return}
+  if(visible($('#noteViewer'))){
+   if([...document.querySelectorAll('[aria-modal="true"]')].some(visible)){toast('Feche a janela aberta antes de voltar.');return}
+   if(trashViewingNoteId!==null){if(!click('[data-viewer-action="trash-back"]'))closeTrashNoteViewer();return}
+   // Reuse the save button; an invalid field or failed save keeps the editor open.
+   if(click('[data-viewer-action="back"]'))return;
+   return;
+  }
+  if(visible($('#utilityScreen'))&&['Calendário','Calculadora','Dados','Vínculos','Cronologia','Galeria'].includes(activeUtility)){goBackUtility();return}
+  if(visible($('#selectionBar'))&&click('#selectionBar [data-selection="cancel"]'))return;
+  if(activeUtility!=='Pergaminhos'||currentFolderId||activeNoteCollection){click('#homeButton');return}
+  // Background rather than destroy the WebView at the home screen.
+  if(typeof nativeApp.minimizeApp==='function')await nativeApp.minimizeApp();
+ }
+ Promise.resolve(nativeApp.addListener('backButton',()=>{back().catch(e=>console.warn('Voltar Android:',e.message))})).catch(e=>console.warn('Navegação Android indisponível:',e.message));
+})();
