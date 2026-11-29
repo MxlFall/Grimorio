@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readFileSync } from "node:fs";
+const source=readFileSync("public/android-files.js","utf8");
+function fixture(options={}){
+ const chunks=[],calls=[];let cursor=0;const incoming=Buffer.from("Grimório — conteúdo de teste");
+ const api={
+  async folderStatus(){calls.push("status");return {authorized:!options.ask}},
+  async chooseFolder(){calls.push("folder");if(options.cancel)throw Object.assign(Error("Cancelado"),{code:"CANCELLED"});return {authorized:true}},
+  async beginWrite(input){calls.push(["begin",input]);return {session:"write"}},
+  async writeNext({data}){chunks.push(Buffer.from(data,"base64"));if(options.fail)throw Error("Falha simulada")},
+  async finishWrite(){calls.push("finish");return {path:"Documents/Grimório/Exportações/teste.pdf"}},
+  async cancel({session}){calls.push(["cancel",session])},
+  async chooseBackup(){calls.push("local");return {session:"read",name:"teste.json",size:incoming.length}},
+  async chooseOnlineBackup(){calls.push("online");return {session:"read",name:"teste.json",size:incoming.length}},
+  async readNext(){if(cursor++)return {done:true};return {done:false,data:incoming.toString("base64")}}
+ };
+ const window={Capacitor:{getPlatform:()=>"android",Plugins:{GrimorioFiles:api}}};
+ vm.runInNewContext(source,{window,Blob,File,Uint8Array,btoa,atob,Error});
+ return {api:window.GrimorioAndroidFiles,chunks,calls,incoming};
+}
+test("backup em blocos e autorização da pasta",async()=>{
+ const f=fixture({ask:true}),input=Buffer.alloc(500000,97);
+ await f.api.saveBackup(new Blob([input]),"teste.json");
+ assert.deepEqual(Buffer.concat(f.chunks),input);
+ assert.equal(f.chunks.length,3);
+ assert.equal(f.calls[0],"status");assert.equal(f.calls[1],"folder");
+ assert.equal(f.calls[2][1].export,false);assert.equal(f.calls[2][1].size,input.length);
+ assert.ok(f.calls.includes("finish"));
+});
+test("exportação individual separada",async()=>{
+ const f=fixture();await f.api.download(new Blob(["PDF"]),"teste.pdf");
+ assert.equal(f.calls[1][1].export,true);assert.equal(f.calls[1][1].name,"teste.pdf");
+});
+test("cancelamento antes da gravação",async()=>{
+ const f=fixture({ask:true,cancel:true});
+ await assert.rejects(f.api.saveBackup(new Blob(["a"]),"teste.json"),/Cancelado/);
+ assert.equal(f.chunks.length,0);
+});
+test("falha no bloco não finaliza arquivo e cancela sessão",async()=>{
+ const f=fixture({fail:true});
+ await assert.rejects(f.api.saveBackup(new Blob(["a"]),"teste.json"),/Falha simulada/);
+ assert.ok(!f.calls.includes("finish"));assert.ok(f.calls.some(x=>Array.isArray(x)&&x[0]==="cancel"));
+});
+test("importação local e seleção de backup online",async()=>{
+ for(const online of [false,true]){
+  const f=fixture();
+  const file=await (online?f.api.pickOnlineBackup():f.api.pickBackup());
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()),f.incoming);
+  assert.ok(f.calls.includes(online?"online":"local"));
+  if(online)assert.ok(!f.calls.includes("status"));
+ }
+});

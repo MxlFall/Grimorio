@@ -23,6 +23,10 @@ jobs:
           if test -f package-lock.json; then npm ci --ignore-scripts; else npm install --ignore-scripts; fi
       - name: Validar e montar recursos locais
         run: npm run prepare:android
+      - name: Instalar Chromium para testes isolados
+        run: npx playwright install --with-deps chromium
+      - name: Testes de armazenamento e restauração
+        run: npm run test:web
       - name: Compilar release de verificação (não assinado)
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
@@ -33,3 +37,28 @@ jobs:
           name: npm-lockfile
           path: package-lock.json
           if-no-files-found: warn
+
+  lockfile:
+    if: github.ref == 'refs/heads/preparacao-android' && needs.validate.result == 'success'
+    needs: validate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-lockfile
+      - name: Registrar apenas o lockfile validado
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then exit 0; fi
+          test -s package-lock.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- package-lock.json
+          git commit -m "Fixa dependências da compilação validada"
+          git push origin HEAD:refs/heads/preparacao-android

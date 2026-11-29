@@ -31,3 +31,7 @@ Notas (PDF, DOCX, TXT, HTML e JSON), Vínculos e Cronologia usam o transporte SA
 ## Distribuição assinada
 
 O workflow android-release é manual, restrito à main e ao ambiente android-release. Consulte docs/ASSINATURA.md. Não há chave criada nem APK de distribuição disponível; o lockfile ainda precisa ser incorporado ao repositório.
+
+## Testes de regressão
+
+O CI executa testes unitários com um simulador do transporte nativo (blocos, cancelamento e erros) e Chromium em contexto isolado, com tráfego externo bloqueado. Valida backup v5/v6, imagem original presente/ausente, lixeiras, rascunho e integridade. Somente após compilação e testes aprovados, um job separado pode registrar o package-lock.json validado, com permissão de escrita limitada a esse job e sem push forçado. Não substitui testes físicos Android nem validação do OAuth real.
