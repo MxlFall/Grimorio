@@ -266,6 +266,35 @@ try{
   assert.equal(await page.locator('[data-dice="6"]').isDisabled(),false);
  });
  console.log("PASS: Calendário, Calculadora e Dados, recorrência, estado local e limites");
+ // Settings and shell: malformed preferences, live translations, contrast and canceled shortcuts.
+ await session(async page=>{
+  await page.evaluate(()=>{localStorage.setItem('grimorio-app-settings','null');localStorage.setItem('grimorio-editor-defaults','[]')});
+  await boot(page);
+  const prefs=await page.evaluate(()=>({theme:appSettings.theme,language:appSettings.language,font:defaultNoteSettings.font,size:defaultNoteSettings.size}));
+  assert.deepEqual(prefs,{theme:'light',language:'pt',font:'Source Sans 3',size:16});
+  const result=await page.evaluate(()=>{
+   const host=document.createElement('div'),label=document.createTextNode('Salvar'),button=document.createElement('button');
+   button.setAttribute('aria-label','Salvar');host.append(label,button);document.body.append(host);
+   appSettings.language='en';applyLanguage();const first=[label.nodeValue,button.getAttribute('aria-label')];
+   label.nodeValue='Voltar';button.setAttribute('aria-label','Voltar');applyLanguage();const second=[label.nodeValue,button.getAttribute('aria-label')];
+   appSettings.language='pt';applyLanguage();const reverted=[label.nodeValue,button.getAttribute('aria-label')];host.remove();
+   let contrast=true;
+   for(const theme of ['light','dark','parchment'])for(const background of ['','#ffffff','#000000','#808080']){Object.assign(appSettings,{theme,background,accent:'#777777'});applyAppAppearance();const style=document.body.style;for(const key of ['--paper','--paper-light','--paper-deep','--accent-soft'])contrast=contrast&&themeContrast(style.getPropertyValue('--ink'),style.getPropertyValue(key))>=4.5}
+   selectedSlot=1;setUtility('Pergaminhos');return {first,second,reverted,contrast,slot:selectedSlot};
+  });
+  assert.deepEqual(result,{first:['Save','Save'],second:['Back','Back'],reverted:['Voltar','Voltar'],contrast:true,slot:null});
+  await page.evaluate(()=>{Object.assign(appSettings,{theme:'light',background:'',accent:''});applyAppAppearance();openSettings()});
+  await page.locator('[data-settings-group="editor"] .settings-group-toggle').click();
+  await page.locator('[data-settings-expand="font"]').click();
+  await page.locator('[data-font-category="MODERNA"]').click();
+  await page.locator('[data-setting-value="font:Roboto"]').click();
+  assert.equal(await page.locator('[data-setting-value="font:Inter"]').isVisible(),true);
+  await page.locator('[data-editor-apply="font"]').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('grimorio-editor-defaults')).font),'Roboto');
+  await boot(page);
+  assert.equal(await page.evaluate(()=>defaultNoteSettings.font),'Roboto');
+ });
+ console.log("PASS: configurações, contraste, idiomas, fontes e atalhos");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");
