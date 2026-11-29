@@ -161,7 +161,8 @@ try{
    localStorage.setItem('grimorio-vinculos-data',JSON.stringify({trees:[tree],trashTrees:[]}));
   });
   await boot(page);
-  await page.evaluate(()=>setUtility('Vínculos'));
+  await page.evaluate(()=>{setUtility('Utilidades');renderUtilities()});
+  await page.locator('#utilityGrid .utility-tile').filter({hasText:'Vínculos'}).click();
   await page.locator('[data-tree-id="audit-tree"]').click();
   await page.locator('#vinculosUtility #bMore').click();
   await page.getByRole('button',{name:'Versões anteriores',exact:true}).click();
