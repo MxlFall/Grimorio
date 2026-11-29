@@ -203,7 +203,13 @@ function applyAppAppearance(){
       <details class="backup-accordion" id="driveBackupAccordion">
         <summary>Google Drive</summary>
         <div class="backup-accordion-content drive-backup-content">
-          <small>Envie cópias manualmente. Cada envio cria um arquivo separado na pasta “Grimório” do seu Google Drive.</small>
+          <small>Cada envio cria um arquivo separado na pasta “Grimório” do seu Google Drive.</small>
+          <div id="driveAutoSettings" class="hidden">
+            <label for="driveAutoFrequency">Backup automático</label>
+            <select id="driveAutoFrequency"><option value="0">Desativado</option><option value="1">Diariamente</option><option value="3">A cada 3 dias</option><option value="7">Semanalmente</option></select>
+            <small>Envia quando o aplicativo está aberto e conectado à internet. Se estiver fechado, o envio pendente será realizado ao voltar.</small>
+            <p id="driveAutoStatus" class="drive-backup-status" aria-live="polite"></p>
+          </div>
           <button type="button" data-drive-action="upload">Enviar backup agora</button>
           <button type="button" data-drive-action="refresh">Atualizar lista de cópias</button>
           <button type="button" id="driveImportExisting" class="hidden" data-drive-action="import-existing">Selecionar backup existente no Drive</button>
@@ -217,7 +223,7 @@ function applyAppAppearance(){
           <label for="driveClientId">ID do cliente OAuth</label>
           <input id="driveClientId" type="text" autocomplete="off" spellcheck="false" placeholder="000000000000-....apps.googleusercontent.com">
           <button type="button" data-drive-action="save-client">Salvar configuração</button>
-          <div class="drive-connect-row"><button type="button" id="driveConnect" data-drive-action="connect">Conectar conta Google</button><button type="button" id="driveDisconnect" data-drive-action="disconnect" class="hidden">Desconectar</button></div>
+          <small id="driveAccountLabel"></small><div class="drive-connect-row"><button type="button" id="driveConnect" data-drive-action="connect">Conectar conta Google</button><button type="button" id="driveDisconnect" data-drive-action="disconnect" class="hidden">Desconectar / trocar conta</button></div>
         </div>
       </details>
     </div>

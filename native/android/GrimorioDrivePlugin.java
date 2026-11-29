@@ -1,6 +1,7 @@
 package com.mxlfall.grimorio;
 
 import android.app.Activity;
+import android.accounts.Account;
 import android.content.Intent;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.IntentSenderRequest;
@@ -25,11 +26,19 @@ public class GrimorioDrivePlugin extends Plugin {
             if (active != null) { call.reject("Já existe uma autorização em andamento.", "BUSY"); return; }
             active = call;
             try {
-                AuthorizationRequest request = AuthorizationRequest.builder()
-                    .setRequestedScopes(Collections.singletonList(new Scope(SCOPE))).build();
+                boolean interactive = Boolean.TRUE.equals(call.getBoolean("interactive", false));
+                String accountName = call.getString("accountName");
+                if (!interactive && (accountName == null || accountName.isEmpty())) {
+                    active = null; call.reject("Conecte a conta Google primeiro.", "AUTH_REQUIRED"); return;
+                }
+                AuthorizationRequest.Builder builder = AuthorizationRequest.builder()
+                    .setRequestedScopes(Collections.singletonList(new Scope(SCOPE)));
+                if (accountName != null && !accountName.isEmpty()) builder.setAccount(new Account(accountName, "com.google"));
+                AuthorizationRequest request = builder.build();
                 Identity.getAuthorizationClient(getActivity()).authorize(request)
                     .addOnSuccessListener(result -> {
                         if (result.hasResolution()) {
+                            if (!interactive) { PluginCall pending = active; active = null; if (pending != null) pending.reject("A conta Google precisa ser reconectada no Login.", "AUTH_REQUIRED"); return; }
                             try {
                                 if (result.getPendingIntent() == null) throw new IllegalStateException("Autorização indisponível.");
                                 ((MainActivity)getActivity()).launchDriveConsent(

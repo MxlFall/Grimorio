@@ -52,3 +52,24 @@ test("importação local e seleção de backup online",async()=>{
   if(online)assert.ok(!f.calls.includes("status"));
  }
 });
+
+const driveSource=readFileSync("public/drive-backup.js","utf8");
+function driveFixture({days=1,last=0,accountId="a",wrongAccount=false,failUpload=false}={}){
+ const account={email:"test@example.invalid",id:"a"},storage=new Map([["grimorio-drive-account-v1",JSON.stringify(account)],["grimorio-drive-auto-v1",JSON.stringify({days,last,accountId})]]);
+ const calls=[],requests=[],timers=[],listeners={};const elements=new Map();
+ function el(id){if(!elements.has(id))elements.set(id,{value:"",textContent:"",classList:{add(){},remove(){},toggle(){}},addEventListener(type,fn){listeners[id+":"+type]=fn},replaceChildren(){},setAttribute(){},removeAttribute(){}});return elements.get(id)}
+ const document={hidden:false,body:{classList:{contains(){return false}}},getElementById:el,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(type,fn){listeners[type]=fn}};
+ const window={GrimorioAndroidFiles:{isAndroid:()=>true},Capacitor:{Plugins:{GrimorioDrive:{async authorize(options){calls.push(options);return {accessToken:"fake"}}}}},addEventListener(type,fn){listeners[type]=fn}};
+ const fetch=async(url,opts={})=>{requests.push({url,opts});if(url.includes("/about?"))return {ok:true,json:async()=>({user:{emailAddress:account.email,permissionId:wrongAccount?"b":"a"}})};if(url.includes("/upload/"))return {ok:!failUpload,status:503,json:async()=>failUpload?{error:{message:"Offline"}}:{id:"copy"}};return {ok:true,json:async()=>({files:[{id:"folder"}]})}};
+ vm.runInNewContext(driveSource,{window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},navigator:{onLine:true},setTimeout:fn=>timers.push(fn),setInterval:()=>{},fetch,Blob,Date,crypto:globalThis.crypto,console:{error(){},warn(){}},buildLocalBackup:async()=>({data:{missingMediaIds:[]},media:[]})});
+ return {storage,calls,requests,run:()=>timers[0](),account,el,listeners};
+}
+test("backup automático usa a conta lembrada sem abrir seletor",async()=>{
+ const f=driveFixture();await f.run();assert.equal(f.calls.length,1);assert.equal(f.calls[0].interactive,false);assert.equal(f.calls[0].accountName,f.account.email);assert.ok(f.requests.some(x=>x.url.includes("/upload/")));assert.ok(JSON.parse(f.storage.get("grimorio-drive-auto-v1")).last>0);await f.run();assert.equal(f.requests.filter(x=>x.url.includes("/upload/")).length,1);
+});
+test("backup automático desativado ou ainda não vencido não envia",async()=>{
+ for(const options of [{days:0},{last:Date.now()}]){const f=driveFixture(options);await f.run();assert.equal(f.calls.length,0)}
+});
+test("conta diferente e falha no envio não confirmam backup",async()=>{
+ for(const options of [{wrongAccount:true},{failUpload:true}]){const f=driveFixture(options);await f.run();assert.equal(JSON.parse(f.storage.get("grimorio-drive-auto-v1")).last,0);if(options.wrongAccount)assert.ok(!f.requests.some(x=>x.url.includes("/upload/")))}
+});
