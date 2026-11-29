@@ -29,9 +29,9 @@ async function restore(page,payload,title){
  await page.evaluate(payload=>importLocalBackupFile(new File([JSON.stringify(payload)],"auditoria.json",{type:"application/json"})),payload);
  await page.locator("#dialogYes").waitFor({state:"visible"});
  assert.equal(await page.locator("#dialogTitle").textContent(),"Mesclar backup?");
- await page.locator("#dialogYes").click();
+ await Promise.all([page.waitForNavigation({waitUntil:"load",timeout:30000}),page.locator("#dialogYes").click()]);
+ await page.waitForFunction(()=>!!document.body&&!document.querySelector("#backupMergeOverlay")&&!document.body.classList.contains("grim-booting")&&typeof buildLocalBackup==="function",{},{timeout:30000});
  await page.waitForFunction(title=>JSON.parse(localStorage.getItem("grimorio-notes")||"[]").some(n=>n.title===title),title,{timeout:15000});
- await page.waitForFunction(()=>!document.querySelector("#backupMergeOverlay")&&!document.body.classList.contains("grim-booting")&&typeof buildLocalBackup==="function",{},{timeout:30000});
 }
 try{
  browser=await chromium.launch({headless:true});
