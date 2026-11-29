@@ -122,6 +122,36 @@ try{
   assert.deepEqual(saved,{name:'Lúcia',repeats:['Espada','Escudo','Mapa'],photos:[]});
  });
  console.log("PASS: matrizes e fichas, campos estáveis, repetições, imagens e persistência");
+ // The note editor must preserve title formatting through undo/redo and keep protected elements intact.
+ await session(async page=>{
+  await page.evaluate(()=>{
+   createNewNote();
+   document.querySelector('#noteEditTitle').value='Editor auditoria';
+   const field=document.createElement('span');drawNoteField(field,{id:'audit-numeric',kind:'number',limit:3,placeholder:'Número'});
+   writeEditorContent('<p>Texto <strong>formatado</strong></p><p>'+field.outerHTML+'</p>');
+   recordEditorHistory();
+  });
+  const initial=await page.evaluate(()=>({color:noteEditDraft.titleColor||'',font:noteEditDraft.titleFont||''}));
+  await page.evaluate(()=>{applyTitleFormat('color','#123456');applyTitleFormat('font','Georgia')});
+  await page.locator('[data-editor-history="undo"]').click();
+  assert.deepEqual(await page.evaluate(()=>({color:noteEditDraft.titleColor||'',font:noteEditDraft.titleFont||'',css:document.querySelector('#noteEditTitle').style.color})),{color:'#123456',font:initial.font,css:'rgb(18, 52, 86)'});
+  await page.locator('[data-editor-history="undo"]').click();
+  assert.equal(await page.evaluate(()=>noteEditDraft.titleColor||''),initial.color);
+  await page.locator('[data-editor-history="redo"]').click();
+  await page.locator('[data-editor-history="redo"]').click();
+  assert.equal(await page.evaluate(()=>document.querySelector('#noteEditTitle').style.fontFamily),'Georgia');
+  const field=page.locator('#viewerNoteBody [data-field-id="audit-numeric"] .note-field-control');
+  await field.fill('a12345');
+  assert.equal(await field.inputValue(),'123');
+  assert.equal(await field.getAttribute('inputmode'),'numeric');
+  await page.evaluate(()=>document.querySelector('#viewerNoteBody [data-field-id="audit-numeric"]').remove());
+  await page.waitForFunction(()=>!!document.querySelector('#viewerNoteBody [data-field-id="audit-numeric"]'));
+  await page.evaluate(()=>saveNoteEditing());
+  await boot(page);
+  const saved=await page.evaluate(()=>{const n=noteItems.find(n=>n.title==='Editor auditoria');return n?{color:n.titleColor,font:n.titleFont,field:sheetValues(n).fields.get('audit-numeric'),formatted:noteTemplateBody(n).querySelector('strong')?.textContent}:null});
+  assert.deepEqual(saved,{color:'#123456',font:'Georgia',field:'123',formatted:'formatado'});
+ });
+ console.log("PASS: editor de Pergaminhos, histórico de título, campo numérico e proteção de elementos");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");
