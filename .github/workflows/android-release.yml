@@ -57,6 +57,13 @@ jobs:
           key="$RUNNER_TEMP/grimorio-release.p12"
           trap 'rm -f "$key" "$RUNNER_TEMP/grimorio-aligned.apk"' EXIT
           printf '%s' "$GRIMORIO_KEYSTORE_B64" | base64 --decode > "$key"
+          expected="$(printf '%s' "$EXPECTED_CERT" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || { echo "Formato do SHA-256 esperado inválido."; exit 1; }
+          key_cert="$(keytool -exportcert -storetype PKCS12 -keystore "$key" -alias grimorio -storepass:env GRIMORIO_KEYSTORE_PASSWORD | sha256sum | cut -d ' ' -f 1)"
+          echo "SHA-256 público esperado: $expected"
+          echo "SHA-256 público do certificado na chave: $key_cert"
+          [[ "$key_cert" == "$expected" ]] || { echo "O certificado da chave cadastrada difere do esperado. Confira o Base64 original."; exit 1; }
+          echo "Certificado da chave conferido."
           tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           test -x "$tools/apksigner" && test -x "$tools/zipalign"
           apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
@@ -67,9 +74,15 @@ jobs:
           "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias grimorio --ks-pass env:GRIMORIO_KEYSTORE_PASSWORD --key-pass env:GRIMORIO_KEYSTORE_PASSWORD --out "$output" "$RUNNER_TEMP/grimorio-aligned.apk"
           "$tools/apksigner" verify --verbose --print-certs "$output" > release/certificado.txt
           "$tools/zipalign" -c -P 16 4 "$output"
-          expected="$(printf '%s' "$EXPECTED_CERT" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
-          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' release/certificado.txt | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
-          [[ "$expected" =~ ^[0-9a-f]{64}$ && "$actual" == "$expected" ]] || { echo "Certificado diferente do esperado; APK não será disponibilizado."; exit 1; }
+          # apksigner versions may prefix the signer with the certificate DN.
+          actual="$(awk 'tolower($0) ~ /certificate sha-256 digest:/ { sub(/^.*[Dd][Ii][Gg][Ee][Ss][Tt]:[[:space:]]*/, ""); gsub(/[:[:space:]]/, ""); print tolower($0) }' release/certificado.txt)"
+          if ! [[ "$actual" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Não foi possível identificar um único certificado SHA-256 do APK."
+            grep -i 'certificate.*digest' release/certificado.txt || true
+            exit 1
+          fi
+          echo "SHA-256 público do APK: $actual"
+          [[ "$actual" == "$expected" && "$actual" == "$key_cert" ]] || { echo "Certificado do APK diferente do certificado da chave; arquivo não será disponibilizado."; exit 1; }
           test -x "$tools/aapt"
           "$tools/aapt" dump badging "$output" > "$RUNNER_TEMP/grimorio-badging.txt"
           grep -F "package: name='com.mxlfall.grimorio' versionCode='$((580 + GITHUB_RUN_NUMBER))'" "$RUNNER_TEMP/grimorio-badging.txt" >/dev/null
