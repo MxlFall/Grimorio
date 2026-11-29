@@ -23,3 +23,11 @@ AuthorizationClient do Google Play Services solicita drive.file nativamente. As 
 ## Botão Voltar (em validação)
 
 O evento backButton do Capacitor reutiliza o botão de salvar/voltar da nota, os fechamentos de diálogos e os caminhos de navegação das utilidades. Vínculos passou a fechar a ficha/overlay antes de voltar pela árvore. Na tela inicial, minimiza o aplicativo sem encerrar deliberadamente o WebView. Testar teclado, modais, edição não salva, confirmação, árvore e cronologia em Android físico; a compilação não comprova a execução desses fluxos.
+
+## Exportações nativas (em validação)
+
+Notas (PDF, DOCX, TXT, HTML e JSON), Vínculos e Cronologia usam o transporte SAF de arquivos, com a subpasta Documents/Grimório/Exportações criada quando necessário. Backups completos permanecem no diretório principal. O PDF direto substitui a impressão web no Android. A rotina de recuperação bruta também usa o transporte nativo. É necessário verificar cada formato no aparelho.
+
+## Distribuição assinada
+
+O workflow android-release é manual, restrito à main e ao ambiente android-release. Consulte docs/ASSINATURA.md. Não há chave criada nem APK de distribuição disponível; o lockfile ainda precisa ser incorporado ao repositório.

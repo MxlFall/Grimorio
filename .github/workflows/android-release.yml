@@ -1,0 +1,74 @@
+name: APK assinado do Grimório
+on:
+  workflow_dispatch:
+    inputs:
+      release_confirmed:
+        description: "Confirma que os testes e a revisão de segurança foram concluídos?"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: grimorio-signed-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && inputs.release_confirmed
+    environment: android-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Exigir dependências fixadas e preparar Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f package-lock.json || { echo "Versione package-lock.json após a validação."; exit 1; }
+          npm ci --ignore-scripts
+          export GRIMORIO_VERSION_CODE=$((580 + GITHUB_RUN_NUMBER))
+          npm run prepare:android
+      - name: Compilar release sem assinatura
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Assinar e conferir certificado
+        shell: bash
+        env:
+          GRIMORIO_KEYSTORE_B64: ${{ secrets.GRIMORIO_KEYSTORE_B64 }}
+          GRIMORIO_KEYSTORE_PASSWORD: ${{ secrets.GRIMORIO_KEYSTORE_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.GRIMORIO_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$GRIMORIO_KEYSTORE_B64" && test -n "$GRIMORIO_KEYSTORE_PASSWORD" && test -n "$EXPECTED_CERT" || { echo "Configure os segredos e o certificado esperado."; exit 1; }
+          key="$RUNNER_TEMP/grimorio-release.p12"
+          trap 'rm -f "$key" "$RUNNER_TEMP/grimorio-aligned.apk"' EXIT
+          printf '%s' "$GRIMORIO_KEYSTORE_B64" | base64 --decode > "$key"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          test -x "$tools/apksigner" && test -x "$tools/zipalign"
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          test -f "$apk"
+          mkdir -p release
+          "$tools/zipalign" -P 16 -f 4 "$apk" "$RUNNER_TEMP/grimorio-aligned.apk"
+          output="release/Grimorio-$((580 + GITHUB_RUN_NUMBER)).apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias grimorio --ks-pass env:GRIMORIO_KEYSTORE_PASSWORD --key-pass env:GRIMORIO_KEYSTORE_PASSWORD --out "$output" "$RUNNER_TEMP/grimorio-aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$output" > release/certificado.txt
+          "$tools/zipalign" -c -P 16 4 "$output"
+          expected="$(printf '%s' "$EXPECTED_CERT" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' release/certificado.txt | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          [[ "$expected" =~ ^[0-9a-f]{64}$ && "$actual" == "$expected" ]] || { echo "Certificado diferente do esperado; APK não será disponibilizado."; exit 1; }
+          (cd release && sha256sum ./*.apk > SHA256SUMS.txt)
+      - name: Disponibilizar APK assinado no repositório privado
+        uses: actions/upload-artifact@v4
+        with:
+          name: grimorio-apk-assinado
+          path: release/
+          if-no-files-found: error
+          retention-days: 30
