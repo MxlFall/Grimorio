@@ -30,10 +30,22 @@ mkdirSync(res+"/mipmap-anydpi-v26",{recursive:true});
 for(const name of ["ic_launcher.xml","ic_launcher_round.xml"])writeFileSync(res+"/mipmap-anydpi-v26/"+name,adaptive);
 const stylesFile=res+"/values/styles.xml";
 let styles=readFileSync(stylesFile,"utf8");
-if(!/name="windowSplashScreenAnimatedIcon"/.test(styles))throw Error("Tema de abertura Android não encontrado");
-styles=styles.replace(/(<item name="windowSplashScreenAnimatedIcon">)[^<]*(<\/item>)/g,"$1@drawable/grimorio_emblem$2");
-if(/name="windowSplashScreenBackground"/.test(styles))styles=styles.replace(/(<item name="windowSplashScreenBackground">)[^<]*(<\/item>)/g,"$1@color/grimorio_brand_background$2");
-else styles=styles.replace(/(<item name="windowSplashScreenAnimatedIcon">)/,'<item name="windowSplashScreenBackground">@color/grimorio_brand_background</item>\n        $1');
+// Capacitor's generated launch theme can have only android:background.
+// Set the splash attributes on that theme, not on the regular application theme.
+const launchTheme=/<style\b[^>]*\bname="AppTheme\.NoActionBarLaunch"[^>]*>[\s\S]*?<\/style>/;
+if(!launchTheme.test(styles))throw Error("Tema AppTheme.NoActionBarLaunch não encontrado");
+styles=styles.replace(launchTheme,theme=>{
+  const setItem=(name,value)=>{
+    const item=new RegExp('<item\\s+name="'+name+'"\\s*>[\\s\\S]*?<\\/item>');
+    const entry='<item name="'+name+'">'+value+'</item>';
+    theme=item.test(theme)?theme.replace(item,entry):theme.replace('</style>','    '+entry+'\n    </style>');
+  };
+  setItem("windowSplashScreenAnimatedIcon","@drawable/grimorio_emblem");
+  setItem("windowSplashScreenBackground","@color/grimorio_brand_background");
+  // Remove the template's old splash drawable from the launch theme.
+  theme=theme.replace(/<item\s+name="android:background"\s*>\s*@drawable\/splash\s*<\/item>/g,'');
+  return theme;
+});
 writeFileSync(stylesFile,styles);
 const nativeDir="android/app/src/main/java/com/mxlfall/grimorio";
 mkdirSync(nativeDir,{recursive:true});
