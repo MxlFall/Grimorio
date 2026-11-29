@@ -152,6 +152,26 @@ try{
   assert.deepEqual(saved,{color:'#123456',font:'Georgia',field:'123',formatted:'formatado'});
  });
  console.log("PASS: editor de Pergaminhos, histórico de título, campo numérico e proteção de elementos");
+ // Vínculos: historical dates and restoration of a previous tree without losing the current one.
+ await session(async page=>{
+  await page.evaluate(()=>{
+   const person={id:'audit-person',familyId:'audit-family',name:'Lúcia',surname:'Teste',g:'F',bd:{y:2000,m:2,d:29},dd:{},dead:false,photo:'',gallery:[],note:'',x:0,y:0};
+   const old={id:'audit-tree',title:'Árvore anterior',createdAt:1,people:[{...person,name:'Antiga'}],rels:[],families:[{id:'audit-family',name:'Família'}],activeFamilyId:'audit-family',view:{x:160,y:180,k:1,r:0},hide:{}};
+   const tree={...old,title:'Árvore atual',modifiedAt:2,people:[person],versions:[{id:'audit-version',savedAt:1,tree:old}]};
+   localStorage.setItem('grimorio-vinculos-data',JSON.stringify({trees:[tree],trashTrees:[]}));
+  });
+  await boot(page);
+  await page.evaluate(()=>setUtility('Vínculos'));
+  await page.locator('[data-tree-id="audit-tree"]').click();
+  await page.locator('#vinculosUtility #bMore').click();
+  await page.getByRole('button',{name:'Versões anteriores',exact:true}).click();
+  await page.getByRole('button',{name:'Restaurar',exact:true}).click();
+  await page.locator('#vinculosUtility #ov').getByRole('button',{name:'Restaurar',exact:true}).click();
+  assert.equal(await page.locator('#vinculosUtility #ttl').inputValue(),'Árvore anterior');
+  const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('grimorio-vinculos-data')).trees.find(t=>t.id==='audit-tree'));
+  assert.equal(data.people[0].name,'Antiga');assert.equal(data.versions[0].tree.title,'Árvore atual');assert.equal(data.versions[0].tree.people[0].name,'Lúcia');
+ });
+ console.log("PASS: Vínculos, restauração de versão e preservação do histórico");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");
