@@ -27,11 +27,11 @@ async function saveBackup(blob,name){
   }finally{if(session)try{await api.cancel({session})}catch(_){}}
  })
 }
-async function pickBackup(){
+async function pickBackup(online=false){
  return operation(async api=>{
-  await ensureFolder(api);let session=null;
+  if(!online)await ensureFolder(api);let session=null;
   try{
-   const selected=await api.chooseBackup();session=selected.session;const chunks=[];let size=0;
+   const selected=await (online?api.chooseOnlineBackup():api.chooseBackup());session=selected.session;const chunks=[];let size=0;
    if(selected.size>LIMIT)throw Error('O backup ultrapassa 300 MB.');
    while(true){const part=await api.readNext({session});if(part.done)break;const bytes=decode(part.data);size+=bytes.length;if(size>LIMIT)throw Error('O backup ultrapassa 300 MB.');chunks.push(bytes)}
    if(!size)throw Error('O arquivo está vazio.');
@@ -40,5 +40,5 @@ async function pickBackup(){
   }finally{if(session)try{await api.cancel({session})}catch(_){}}
  })
 }
-window.GrimorioAndroidFiles={isAndroid,chooseFolder,saveBackup,pickBackup};
+window.GrimorioAndroidFiles={isAndroid,chooseFolder,saveBackup,pickBackup,pickOnlineBackup:()=>pickBackup(true)};
 })();

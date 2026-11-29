@@ -168,6 +168,37 @@ public class GrimorioFilesPlugin extends Plugin {
         } catch(Exception e) { clearSession(); reject(call,e); }
     }
     @PluginMethod
+    public synchronized void chooseOnlineBackup(PluginCall call) {
+        if(!available(call))return;
+        pickerOpen=true;
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain","application/octet-stream"});
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try{startActivityForResult(call,intent,"onlineBackupChosen");}
+        catch(Exception e){pickerOpen=false;reject(call,e);}
+    }
+    @ActivityCallback
+    private synchronized void onlineBackupChosen(PluginCall call,ActivityResult result){
+        pickerOpen=false;
+        if(call==null)return;
+        if(result.getResultCode()!=Activity.RESULT_OK||result.getData()==null){call.reject("Seleção cancelada.","CANCELLED");return;}
+        try{
+            Uri uri=result.getData().getData();
+            if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("Arquivo inválido.");
+            String label=null;long size=-1;
+            try(Cursor c=resolver().query(uri,new String[]{android.provider.OpenableColumns.DISPLAY_NAME,android.provider.OpenableColumns.SIZE},null,null,null)){
+                if(c!=null&&c.moveToFirst()){label=c.getString(0);if(!c.isNull(1))size=c.getLong(1);}
+            }
+            if(label==null||!label.toLowerCase(Locale.ROOT).endsWith(".json"))throw new IOException("Selecione um backup JSON do Grimório.");
+            if(size>LIMIT)throw new IOException("O backup ultrapassa 300 MB.");
+            reader=resolver().openInputStream(uri);if(reader==null)throw new IOException("Não foi possível abrir o backup.");
+            session=UUID.randomUUID().toString();name=label;count=0;
+            JSObject data=new JSObject();data.put("session",session);data.put("name",name);data.put("size",size);call.resolve(data);
+        }catch(Exception e){clearSession();reject(call,e);}
+    }
+    @PluginMethod
     public synchronized void readNext(PluginCall call) {
         try { requireSession(call); } catch(Exception e) { reject(call,e);return; }
         try {
