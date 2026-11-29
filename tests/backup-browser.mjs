@@ -173,6 +173,35 @@ try{
   assert.equal(data.people[0].name,'Antiga');assert.equal(data.versions[0].tree.title,'Árvore atual');assert.equal(data.versions[0].tree.people[0].name,'Lúcia');
  });
  console.log("PASS: Vínculos, restauração de versão e preservação do histórico");
+ // Complex branching, return connections, layout, and movement at the supported year limits.
+ await session(async page=>{
+  const result=await page.evaluate(()=>{
+   const api=GrimorioChronology,helper=api.test,t=helper.advancedDemo(),clone=v=>JSON.parse(JSON.stringify(v)),reject=fn=>{try{fn();return false}catch(_){return true}};
+   api.validate([t]);
+   const plan=helper.layoutTimeline(t),lanes=plan.lanes.map(l=>l.lane.id);
+   const cycle=clone(t);cycle.branches.find(b=>b.id==='real-a').parent='real-a1';
+   const invalidReturn=clone(t);invalidReturn.branches.find(b=>b.id==='real-a1').end={year:176};
+   const invalidEvent=clone(t);invalidEvent.events.find(e=>e.id==='r9').date={year:151};
+   const timeline={...t,startYear:999990,endYear:999999,branches:[],events:[]};
+   const period={id:'audit-period',title:'Período',lane:'main',kind:'period',date:{year:999990},end:{year:999995},note:'',photos:[]};
+   const good=helper.movedEvent(timeline,period,{year:999994});
+   const bad=helper.movedEvent(timeline,period,{year:999995});
+   const branchPeriod={...period,lane:'real-a1',date:{year:132},end:{year:140}};
+   const branchGood=helper.movedEvent(t,branchPeriod,{year:142});
+   const branchBad=helper.movedEvent(t,branchPeriod,{year:143});
+   const changed={...clone(t),title:'Timeline alterada',modified:t.modified+1};
+   const merged=api.merge([t],[changed])[0];
+   return {lanes,distinctY:new Set(plan.lanes.map(l=>l.y)).size,points:plan.lanes.reduce((n,l)=>n+l.points.length,0),events:t.events.length,
+     cycle:reject(()=>api.validate([cycle])),invalidReturn:reject(()=>api.validate([invalidReturn])),invalidEvent:reject(()=>api.validate([invalidEvent])),
+     good:good?.end.year,bad,branchGood:branchGood?.end.year,branchBad,history:merged.versions[0].timeline.title,original:t.title};
+  });
+  assert.equal(result.lanes.length,6);assert.equal(result.distinctY,6);assert.equal(result.points,result.events);
+  assert.ok(result.cycle&&result.invalidReturn&&result.invalidEvent);
+  assert.equal(result.good,999999);assert.equal(result.bad,null);
+  assert.equal(result.branchGood,150);assert.equal(result.branchBad,null);
+  assert.equal(result.history,result.original);
+ });
+ console.log("PASS: Cronologia, ramificações aninhadas, convergências, períodos e histórico");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");
