@@ -87,6 +87,41 @@ try{
   }
  });
  console.log("PASS: atalhos Arquivados, Lixeira e Backup no menu lateral (320/390 px)");
+ // Matrix/sheet regression: stable fields, retired repeat values and legacy photos.
+ await session(async page=>{
+  const result=await page.evaluate(async()=>{
+   const field=(id,value='',extra={})=>{const el=document.createElement('span');drawNoteField(el,{id,value,...extra});return el.outerHTML};
+   const matrix={id:'audit-matrix',noteType:'matrix',title:'Matriz auditoria',created:1,modified:1,photos:[],contentHtml:'<p>Nome '+field('audit-name','Modelo')+'</p><p>Itens '+field('audit-item','',{repeatLimit:3})+'</p>'};
+   const seed={id:'audit-sheet',noteType:'sheet',matrixId:permanentNoteIdentity(matrix),title:'Ficha auditoria',created:2,modified:2,versions:[]};
+   let sheet=applySheetTemplate(matrix,seed,true);
+   const initialBlank=sheetValues(sheet).fields.get('audit-name')==='';
+   const root=noteTemplateBody(sheet);
+   drawNoteField(root.querySelector('[data-field-id="audit-name"]'),{id:'audit-name',value:'Lúcia'});
+   const base=root.querySelector('[data-field-id="audit-item"]');
+   base.nextElementSibling.remove();sheetRepeatGroup(base,readNoteField(base),['Espada','Escudo','Mapa']);
+   sheet={...sheet,contentHtml:root.innerHTML};
+   const updated={...matrix,contentHtml:'<p>'+field('audit-new','Modelo novo')+'</p><p>'+field('audit-item','',{repeatLimit:1})+'</p><p>'+field('audit-name')+'</p>'};
+   let next=syncMatrixSheets([updated,sheet])[1];
+   const first=sheetValues(next),retired=next.retiredFieldRepeats.find(([id])=>id==='audit-item')?.[1];
+   const restored=syncMatrixSheets([matrix,next])[1],back=sheetValues(restored);
+   const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;canvas.getContext('2d').fillRect(0,0,2,2);
+   const photo=canvas.toDataURL('image/png');
+   const withPhoto=syncMatrixSheets([{...matrix,photos:[photo]},restored])[1];
+   const withoutPhoto=syncMatrixSheets([matrix,withPhoto])[1];
+   const unchanged=syncMatrixSheets([matrix,withoutPhoto])[1]===withoutPhoto;
+   // Verify the actual persistent save and reopen path with a filled sheet.
+   noteItems=[...noteItems,matrix,withoutPhoto];
+   if(!persistAppData())throw Error('Não foi possível salvar a ficha de teste');
+   return {initialBlank,name:first.fields.get('audit-name'),newField:first.fields.get('audit-new'),repeats:first.extras.repeats.get('audit-item'),retired,restored:back.extras.repeats.get('audit-item'),photoAdded:withPhoto.photos[0]===photo,photoRemoved:withoutPhoto.photos.length===0,unchanged,history:withoutPhoto.versions.length};
+  });
+  assert.equal(result.initialBlank,true);assert.equal(result.name,'Lúcia');assert.equal(result.newField,'');
+  assert.deepEqual(result.repeats,['Espada']);assert.deepEqual(result.retired,['Escudo','Mapa']);assert.deepEqual(result.restored,['Espada','Escudo','Mapa']);
+  assert.ok(result.photoAdded&&result.photoRemoved&&result.unchanged);assert.ok(result.history>0);
+  await boot(page);
+  const saved=await page.evaluate(()=>{const n=noteItems.find(n=>n.id==='audit-sheet');if(!n)return null;const v=sheetValues(n);return {name:v.fields.get('audit-name'),repeats:v.extras.repeats.get('audit-item'),photos:n.photos}});
+  assert.deepEqual(saved,{name:'Lúcia',repeats:['Espada','Escudo','Mapa'],photos:[]});
+ });
+ console.log("PASS: matrizes e fichas, campos estáveis, repetições, imagens e persistência");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");

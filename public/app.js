@@ -997,7 +997,7 @@ function applySheetTemplate(matrix,sheet,initial=false){
 function syncMatrixSheets(rows){
  if(!rows.some(n=>noteKind(n)==='matrix'))return rows;
  const normalized=rows.map(n=>noteKind(n)==='matrix'?matrixWithStableElements(n):n),matrices=new Map(normalized.filter(n=>noteKind(n)==='matrix').map(n=>[permanentNoteIdentity(n),{matrix:n,stamp:matrixStamp(n)}]));
- return normalized.map(n=>{if(noteKind(n)!=='sheet')return n;const entry=matrices.get(n.matrixId);return entry&&n.matrixStamp!==entry.stamp?applySheetTemplate(entry.matrix,n):n})
+ return normalized.map(n=>{if(noteKind(n)!=='sheet')return n;const entry=matrices.get(n.matrixId);return entry&&(n.matrixStamp!==entry.stamp||syncSignature(n.photos||[])!==syncSignature(entry.matrix.photos||[]))?applySheetTemplate(entry.matrix,n):n})
 }
 function convertToMatrix(n){
  showConfirm('Transformar em matriz?','A nota continuará editável e poderá gerar fichas vinculadas. O ID e o conteúdo serão mantidos.',()=>{
