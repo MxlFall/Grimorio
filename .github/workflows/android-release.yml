@@ -1,5 +1,16 @@
 name: APK assinado do Grimório
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - 'native/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/android-release.yml'
   workflow_dispatch:
     inputs:
       release_confirmed:
@@ -14,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && inputs.release_confirmed
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.release_confirmed)
     environment: android-release
     runs-on: ubuntu-24.04
     timeout-minutes: 40

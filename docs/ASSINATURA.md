@@ -25,7 +25,7 @@ As senhas devem ser digitadas localmente, quando solicitadas. Guardar duas cópi
 
 Depois da revisão do workflow e da migração validada para main, criar o ambiente android-release em Settings → Environments, com aprovação e restrição de branch se disponíveis no plano. Adicionar secrets GRIMORIO_KEYSTORE_B64 (conteúdo do arquivo PKCS12 codificado em Base64, sem quebras de linha) e GRIMORIO_KEYSTORE_PASSWORD. Adicionar a variável GRIMORIO_CERT_SHA256 com a impressão digital SHA-256 pública do certificado. Base64 não é criptografia: trate-o como a própria chave.
 
-O workflow APK assinado do Grimório só é disparado manualmente, na main, com confirmação explícita e lockfile versionado. Compila sem expor a chave ao Gradle, assina em passo separado, verifica alinhamento, assinatura e certificado esperado, e disponibiliza o APK como artifact privado. Não publica release automaticamente.
+O workflow APK assinado do Grimório é disparado automaticamente por alterações de aplicação na main ou manualmente, com confirmação explícita. Exige lockfile versionado e mantém o ambiente android-release. Compila sem expor a chave ao Gradle, assina em passo separado, verifica alinhamento, assinatura e certificado esperado, e disponibiliza o APK como artifact privado. Não publica release automaticamente.
 
 ## Google Drive
 
@@ -37,4 +37,4 @@ Testar o APK assinado em dispositivo sem dados de produção; testar restauraç�
 
 ## Primeira compilação beta
 
-Os Secrets do repositório e a variável pública de certificado são cadastrados pelo proprietário. O workflow roda apenas manualmente na main, com a confirmação de teste beta; reinstala as dependências fixadas, repete os testes automatizados e confere assinatura, identificador e versionCode. Em Actions → APK assinado do Grimório → Run workflow, selecione main, marque a confirmação de beta e execute. O artefato privado grimorio-apk-assinado contém o APK beta, impressões digitais e hashes. O ambiente android-release pode exigir aprovação, conforme configuração do proprietário. Não usar dados reais nesta fase.
+Os Secrets do repositório e a variável pública de certificado são cadastrados pelo proprietário. O workflow roda automaticamente quando arquivos da aplicação, compilação ou testes são alterados na main; também aceita execução manual com confirmação de teste beta. Reinstala as dependências fixadas, repete os testes automatizados e confere assinatura, identificador e versionCode. Para execução manual opcional, em Actions → APK assinado do Grimório → Run workflow, selecione main, marque a confirmação de beta e execute. O artefato privado grimorio-apk-assinado contém o APK beta, impressões digitais e hashes. O ambiente android-release pode exigir aprovação, conforme configuração do proprietário. Não usar dados reais nesta fase.
