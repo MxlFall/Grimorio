@@ -235,6 +235,37 @@ try{
   assert.ok((await page.evaluate(()=>GrimorioMedia.inspectAssets())).some(x=>x.id===result.trashId&&!x.deletedAt));
  });
  console.log("PASS: Galeria, capas, originais, deduplicação, proteção e lixeira");
+ // Utilities: recurrence boundaries, calculator state restoration and dice table accounting.
+ await session(async page=>{
+  const results=await page.evaluate(()=>{
+   const weekly={date:'9999-12-26',repeat:'week'},monthly={date:'2024-01-31',repeat:'month'},annual={date:'2024-02-29',repeat:'year'};
+   let invalidDice=false;try{diceRandom(0)}catch(_){invalidDice=true}
+   const rolls=[2,4,6,8,10,12,20].every(s=>Array.from({length:32},()=>diceRandom(s)).every(n=>Number.isInteger(n)&&n>=1&&n<=s));
+   const evaluate=GrimorioCalculator.evaluate;
+   return {weekly:calNextOccurrence(weekly,'9999-12-27'),monthly:calNextOccurrence(monthly,'2024-02-01'),annual:calNextOccurrence(annual,'2025-01-01'),invalidDate:calValidDate(20240101),leap:calValidDate('2100-02-29'),invalidDice,rolls,arithmetic:evaluate('2+3*4'),percent:evaluate('200+10%'),power:evaluate('2^3^2'),trig:evaluate('sin(30)')};
+  });
+  assert.deepEqual(results,{weekly:null,monthly:'2024-03-31',annual:'2028-02-29',invalidDate:false,leap:false,invalidDice:true,rolls:true,arithmetic:14,percent:220,power:512,trig:0.5});
+  await page.evaluate(()=>{localStorage.setItem('grimorio-calculator-state',JSON.stringify({history:[],angle:'INVALID',memory:'bad',ans:null,scientific:true}));setUtility('Utilidades');renderUtilities()});
+  await page.locator('#utilityGrid .utility-tile').filter({hasText:'Calculadora'}).click();
+  assert.equal(await page.locator('[data-pro-calc="angle"]').textContent(),'DEG');
+  for(const k of ['−','3','=','x²','='])await page.locator('[data-pro-calc="'+k+'"]').click();
+  assert.equal(await page.locator('.pro-calc-result').textContent(),'9');
+  await page.locator('[data-pro-calc="M+"]').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('grimorio-calculator-state')).memory),9);
+  await page.evaluate(()=>{setUtility('Utilidades');renderUtilities()});
+  await page.locator('#utilityGrid .utility-tile').filter({hasText:'Dados'}).click();
+  await page.locator('[data-dice="2"]').click();
+  for(let i=0;i<19;i++)await page.locator('[data-dice="6"]').click();
+  assert.equal(await page.locator('.rolled-die').count(),20);
+  assert.equal(await page.locator('[data-dice="6"]').isDisabled(),true);
+  const total=await page.evaluate(()=>Array.from(document.querySelectorAll('.rolled-die')).reduce((s,d)=>s+Number(d.dataset.value),0));
+  assert.equal(Number(await page.locator('#diceTotal strong').textContent()),total);
+  await page.locator('#diceRemove').click();await page.locator('.rolled-die').first().click();
+  assert.equal(await page.locator('.rolled-die').count(),19);
+  assert.equal(Number(await page.locator('#diceTotal strong').textContent()),total);
+  assert.equal(await page.locator('[data-dice="6"]').isDisabled(),false);
+ });
+ console.log("PASS: Calendário, Calculadora e Dados, recorrência, estado local e limites");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");

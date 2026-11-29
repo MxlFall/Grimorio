@@ -14,11 +14,11 @@ function evaluate(input,angle='DEG',ans=0){
  function add(){let a=mul();while(peek()==='+'||peek()==='-'){const op=take(),b=mul(),n=b.pct?a.n*b.n:b.n;a=value(op==='+'?a.n+n:a.n-n)}return a}
  const result=add().n;if(pos!==tokens.length)throw Error('Expressão inválida');return Number(result.toPrecision(15))
 }
-const key='grimorio-calculator-state';let state={history:[],memory:0,ans:0,angle:'DEG',scientific:false};try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&Array.isArray(saved.history))state={...state,...saved,history:saved.history.filter(r=>r&&typeof r.expr==='string'&&Number.isFinite(r.result)).slice(0,40)}}catch(e){}
+const key='grimorio-calculator-state';function readState(){const fallback={history:[],memory:0,ans:0,angle:'DEG',scientific:false};try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(!saved||!Array.isArray(saved.history))return fallback;return {history:saved.history.filter(r=>r&&typeof r.expr==='string'&&r.expr.length<=600&&Number.isFinite(r.result)).slice(0,40),memory:Number.isFinite(saved.memory)?saved.memory:0,ans:Number.isFinite(saved.ans)?saved.ans:0,angle:saved.angle==='RAD'?'RAD':'DEG',scientific:saved.scientific===true}}catch(_){return fallback}}let state=readState();
 const persist=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch(e){window.PergaminhosFeedback?.('Não foi possível guardar o histórico da calculadora.',3000,'error')}};
 const fmt=s=>String(s).replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−').replace(/\./g,',');
 const icon=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
-function mount(g){let expr='',result=0,done=false,error='',historyOpen=false;const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+function mount(g){state=readState();let expr='',result=0,done=false,error='',historyOpen=false;const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const keys=[['AC','(',')','÷'],['7','8','9','×'],['4','5','6','−'],['1','2','3','+'],['±','0',',','=']];
 const science=[['sin','cos','tan','π'],['asin','acos','atan','e'],['√','∛','x²','xʸ'],['ln','log','x!','1/x'],['abs','exp','Ans','%']];
 const button=k=>'<button type="button" data-pro-calc="'+esc(k)+'" class="'+(['÷','×','−','+','%','xʸ'].includes(k)?'op ': '')+(k==='='?'equals':k==='AC'?'clear':'')+'">'+esc(k)+'</button>';
@@ -34,7 +34,7 @@ function press(k){if(k==='mode'){state.scientific=!state.scientific;persist();pa
  const op={'×':'*','÷':'/','−':'-','+':'+','xʸ':'^'}[k];if(done){expr=op||['%','x²','x!','1/x','±'].includes(k)?String(result):'';done=false}
  if(op){if(!expr){if(op==='-')expr='-';else expr='0'+op}else if(/[+*/^]$/.test(expr)&&op!=='-')expr=expr.slice(0,-1)+op;else append(op)}
  else if(k==='±')expr=expr==='-'?'':expr.startsWith('-(')&&expr.endsWith(')')?expr.slice(2,-1):expr?'-('+expr+')':'-';
- else if(k==='x²')append('^2');else if(k==='x!')append('!');else if(k==='1/x')expr='1/('+ (expr||'0') +')';else if(k==='%')append('%');else if(k==='MR')atom('('+state.memory+')');else if(k==='Ans')atom('ans');else if(k==='π'||k==='e')atom(k);else if(k==='(')atom('(');else if(k===')')append(')');else if(funcs.includes(k)||k==='√'||k==='∛')atom((k==='√'?'sqrt':k==='∛'?'cbrt':k)+'(');else if(k===','||k==='.'){const tail=expr.match(/[\d.]+$/)?.[0]||'';if(!tail.includes('.'))append(tail?'.':'0.')}else if(/^\d$/.test(k)){if(/[)%!π]$/.test(expr)||/(?:ans|e)$/.test(expr))append('*');append(k)}
+ else if(k==='x²'){if(/^-[0-9]+(?:\.[0-9]+)?(?:e[+-]?\d+)?$/i.test(expr))expr='('+expr+')^2';else append('^2');}else if(k==='x!')append('!');else if(k==='1/x')expr='1/('+ (expr||'0') +')';else if(k==='%')append('%');else if(k==='MR')atom('('+state.memory+')');else if(k==='Ans')atom('ans');else if(k==='π'||k==='e')atom(k);else if(k==='(')atom('(');else if(k===')')append(')');else if(funcs.includes(k)||k==='√'||k==='∛')atom((k==='√'?'sqrt':k==='∛'?'cbrt':k)+'(');else if(k===','||k==='.'){const tail=expr.match(/[\d.]+$/)?.[0]||'';if(!tail.includes('.'))append(tail?'.':'0.')}else if(/^\d$/.test(k)){if(/[)%!π]$/.test(expr)||/(?:ans|e)$/.test(expr))append('*');append(k)}
  preview();paint()
 }
 g.querySelector('.pro-calculator').onclick=e=>{const h=e.target.closest('[data-history-index]');if(h){const r=state.history[Number(h.dataset.historyIndex)];if(r){expr=String(r.result);result=r.result;done=true;error='';historyOpen=false;paint()}return}const b=e.target.closest('[data-pro-calc]');if(b)press(b.dataset.proCalc)};
