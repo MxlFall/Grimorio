@@ -20,6 +20,21 @@ for(const [density,size] of [["mdpi",192],["hdpi",192],["xhdpi",192],["xxhdpi",5
   const dest="android/app/src/main/res/mipmap-"+density;mkdirSync(dest,{recursive:true});
   for(const name of ["ic_launcher.png","ic_launcher_round.png"])cpSync("public/grimorio-icon-"+size+".png",dest+"/"+name);
 }
+// Use the same emblem for Android adaptive icons and the native startup screen.
+const res="android/app/src/main/res";
+mkdirSync(res+"/drawable",{recursive:true});
+cpSync("native/android/grimorio_emblem.xml",res+"/drawable/grimorio_emblem.xml");
+writeFileSync(res+"/values/grimorio_brand.xml",'<resources><color name="grimorio_brand_background">#f2ede4</color></resources>');
+const adaptive='<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/grimorio_brand_background"/><foreground android:drawable="@drawable/grimorio_emblem"/></adaptive-icon>';
+mkdirSync(res+"/mipmap-anydpi-v26",{recursive:true});
+for(const name of ["ic_launcher.xml","ic_launcher_round.xml"])writeFileSync(res+"/mipmap-anydpi-v26/"+name,adaptive);
+const stylesFile=res+"/values/styles.xml";
+let styles=readFileSync(stylesFile,"utf8");
+if(!/name="windowSplashScreenAnimatedIcon"/.test(styles))throw Error("Tema de abertura Android não encontrado");
+styles=styles.replace(/(<item name="windowSplashScreenAnimatedIcon">)[^<]*(<\/item>)/g,"$1@drawable/grimorio_emblem$2");
+if(/name="windowSplashScreenBackground"/.test(styles))styles=styles.replace(/(<item name="windowSplashScreenBackground">)[^<]*(<\/item>)/g,"$1@color/grimorio_brand_background$2");
+else styles=styles.replace(/(<item name="windowSplashScreenAnimatedIcon">)/,'<item name="windowSplashScreenBackground">@color/grimorio_brand_background</item>\n        $1');
+writeFileSync(stylesFile,styles);
 const nativeDir="android/app/src/main/java/com/mxlfall/grimorio";
 mkdirSync(nativeDir,{recursive:true});
 for(const name of ["MainActivity.java","GrimorioFilesPlugin.java","GrimorioDrivePlugin.java"])cpSync("native/android/"+name,nativeDir+"/"+name);

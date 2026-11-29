@@ -10,8 +10,8 @@ const required = [
   "chronology.css", "chronology-editor.css", "chronology-library.css",
   "chronology-menus.css", "chronology-view.css", "selection-policy.css",
   "selection-policy.js", "android-files.js", "manifest.webmanifest", "cara.png", "coroa.png",
-  "grimorio-icon-192.png", "grimorio-icon-512.png", "grimorio-lineart.webp",
-  "grimorio-logo.svg", "grimorio-logo.webp", "icon.svg"
+  "grimorio-icon-192.png", "grimorio-icon-512.png", "grimorio-lineart.svg",
+  "grimorio-logo.svg", "icon.svg"
 ];
 const missing = required.filter(name => {
   const file = resolve("public", name);
