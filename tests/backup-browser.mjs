@@ -202,6 +202,39 @@ try{
   assert.equal(result.history,result.original);
  });
  console.log("PASS: Cronologia, ramificações aninhadas, convergências, períodos e histórico");
+ // Gallery: original bytes, linked Timeline covers, deduplication, missing originals, and read-only trash.
+ await session(async page=>{
+  const result=await page.evaluate(async()=>{
+   const media=GrimorioMedia,canvas=document.createElement('canvas');canvas.width=12;canvas.height=12;const ctx=canvas.getContext('2d');ctx.fillStyle='red';ctx.fillRect(0,0,12,12);
+   const src=await media.register(canvas.toDataURL('image/png'),'Capa original'),id=media.describe(src).id;
+   const timeline=GrimorioChronology.test.demoTimeline();timeline.id='audit-gallery-timeline';timeline.photo=src;timeline.events[0].photos=[src];
+   const missing='img-'+'a'.repeat(64);timeline.events[1].photos=['grim-media-v1:'+missing+';'];
+   localStorage.setItem('grimorio-chronology',JSON.stringify(media.pack([timeline])));await media.preload();
+   const list=await PergaminhosGetGalleryImages(),cover=list.filter(x=>x.id===id);
+   const file=new File([Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0))],'Capa.png',{type:'image/png'});
+   const first=await media.addLibrary(file),second=await media.addLibrary(file);
+   let corrupt=false;try{await media.addLibrary(new File(['not an image'],'bad.png',{type:'image/png'}))}catch(_){corrupt=true}
+   ctx.fillStyle='blue';ctx.fillRect(0,0,12,12);const trashSrc=canvas.toDataURL('image/png'),trashId=await media.addLibrary(new File([Uint8Array.from(atob(trashSrc.split(',')[1]),c=>c.charCodeAt(0))],'Lixeira.png',{type:'image/png'}));
+   return {id,first,second,cover:cover.length,source:cover[0]?.src,original:src,labels:cover[0]?.sourceLabels,missingShown:list.some(x=>x.id===missing),protected:media.isReferenced(id),locations:media.referenceLocations(id).map(x=>x.place),corrupt,trashId};
+  });
+  assert.equal(result.first,result.id);assert.equal(result.second,result.id);assert.equal(result.cover,1);assert.equal(result.source,result.original);assert.ok(result.labels.includes('Cronologia'));assert.equal(result.missingShown,false);assert.ok(result.protected&&result.corrupt);assert.ok(result.locations.includes('Capa da Timeline')&&result.locations.includes('Foto do evento'));
+  await page.evaluate(()=>{setUtility('Utilidades');renderUtilities()});
+  await page.locator('#utilityGrid .utility-tile').filter({hasText:'Galeria'}).click();
+  await page.locator('[data-folder="library"]').click();
+  await page.locator('[data-open="'+result.trashId+'"]').click();
+  await page.locator('[data-delete]').click();
+  await page.locator('[data-delete-confirm]').click();
+  await page.locator('[data-overlay]').waitFor({state:'hidden'});
+  await page.evaluate(()=>PergaminhosGalleryBack());
+  await page.locator('[data-folder="trash"]').click();
+  await page.locator('[data-open="'+result.trashId+'"]').click();
+  assert.equal(await page.locator('[data-favorite]').isDisabled(),true);
+  assert.equal(await page.locator('[data-tag-save]').isDisabled(),true);
+  await page.locator('[data-trash-restore]').click();
+  await page.locator('[data-overlay]').waitFor({state:'hidden'});
+  assert.ok((await page.evaluate(()=>GrimorioMedia.inspectAssets())).some(x=>x.id===result.trashId&&!x.deletedAt));
+ });
+ console.log("PASS: Galeria, capas, originais, deduplicação, proteção e lixeira");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");
