@@ -30,6 +30,7 @@ public class GrimorioFilesPlugin extends Plugin {
     private static final int CHUNK = 192 * 1024;
     private static final long LIMIT = 300L * 1024 * 1024;
     private String session, name;
+    private boolean exporting;
     private Uri tree;
     private File temporary;
     private FileOutputStream writer;
@@ -74,7 +75,7 @@ public class GrimorioFilesPlugin extends Plugin {
         try { if (writer != null) writer.close(); } catch (IOException ignored) {}
         reader = null; writer = null;
         if (temporary != null) temporary.delete();
-        temporary = null; session = null; tree = null; name = null; count = 0; expected = 0;
+        temporary = null; session = null; tree = null; name = null; count = 0; expected = 0; exporting=false;
     }
     private void requireSession(PluginCall call) throws IOException {
         if (session == null || !session.equals(call.getString("session"))) throw new IOException("Sessão de arquivo expirada.");
@@ -218,11 +219,12 @@ public class GrimorioFilesPlugin extends Plugin {
         if(!available(call))return;
         try {
             Uri folder=requireFolder(); String requested=call.getString("name"); Integer size=call.getInt("size");
-            if(requested==null || requested.length()>180 || !requested.toLowerCase(Locale.ROOT).endsWith(".json")
+            boolean export=Boolean.TRUE.equals(call.getBoolean("export",false));
+            if(requested==null || requested.length()>180 || !(export ? requested.toLowerCase(Locale.ROOT).matches(".+\\.(json|pdf|docx|txt|html|png|webp|svg|jpg|jpeg)") : requested.toLowerCase(Locale.ROOT).endsWith(".json"))
                 || requested.contains("/") || requested.contains("\\") || requested.indexOf(0)>=0 || size==null || size<=0 || size>LIMIT)
                 throw new IOException("Nome ou tamanho de backup inválido.");
             temporary=File.createTempFile("grimorio-backup-", ".part", getContext().getCacheDir());
-            writer=new FileOutputStream(temporary);session=UUID.randomUUID().toString();tree=folder;name=requested;expected=size;count=0;
+            writer=new FileOutputStream(temporary);session=UUID.randomUUID().toString();tree=folder;name=requested;expected=size;count=0;exporting=export;
             JSObject result=new JSObject();result.put("session",session);call.resolve(result);
         } catch(Exception e){clearSession();reject(call,e);}
     }
@@ -246,6 +248,31 @@ public class GrimorioFilesPlugin extends Plugin {
             return md.digest();
         }
     }
+    private Uri exportDirectory(Uri folder) throws IOException {
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,DIRECTORY);
+        try(Cursor c=resolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
+            if(c==null)throw new IOException("Não foi possível consultar a pasta de exportações.");
+            while(c.moveToNext()){
+                if("Exportações".equals(c.getString(1))){
+                    String id=c.getString(0);
+                    if(!(DIRECTORY+"/Exportações").equals(id)||!DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))throw new IOException("Já existe um arquivo chamado Exportações.");
+                    return DocumentsContract.buildDocumentUriUsingTree(folder,id);
+                }
+            }
+        }
+        Uri created=DocumentsContract.createDocument(resolver(),directoryDocument(folder),DocumentsContract.Document.MIME_TYPE_DIR,"Exportações");
+        if(created==null||!(DIRECTORY+"/Exportações").equals(DocumentsContract.getDocumentId(created)))throw new IOException("Não foi possível criar a pasta Exportações.");
+        return created;
+    }
+    private Set<String> namesIn(Uri folder,Uri directory) throws IOException {
+        Set<String> result=new HashSet<>();
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,DocumentsContract.getDocumentId(directory));
+        try(Cursor c=resolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
+            if(c==null)throw new IOException("Não foi possível consultar os nomes de arquivos.");
+            while(c.moveToNext())if(c.getString(0)!=null)result.add(c.getString(0).toLowerCase(Locale.ROOT));
+        }
+        return result;
+    }
     @PluginMethod
     public synchronized void finishWrite(PluginCall call) {
         try { requireSession(call); } catch(Exception e) { reject(call,e);return; }
@@ -255,9 +282,10 @@ public class GrimorioFilesPlugin extends Plugin {
             writer.flush();writer.getFD().sync();writer.close();writer=null;
             byte[] hash=digest(new FileInputStream(temporary));
             String finalName=name;
-            Set<String> existing=new HashSet<>();for(Backup f:backups(tree))existing.add(f.name);
-            if(existing.contains(finalName))finalName=name.substring(0,name.length()-5)+" - "+UUID.randomUUID().toString().substring(0,8)+".json";
-            partial=DocumentsContract.createDocument(resolver(),directoryDocument(tree),"application/octet-stream","grimorio-"+UUID.randomUUID()+".part");
+            Uri destination=exporting?exportDirectory(tree):directoryDocument(tree);
+            Set<String> existing=namesIn(tree,destination);
+            if(existing.contains(finalName.toLowerCase(Locale.ROOT))){int dot=name.lastIndexOf('.');finalName=name.substring(0,dot)+" - "+UUID.randomUUID().toString().substring(0,8)+name.substring(dot);}
+            partial=DocumentsContract.createDocument(resolver(),destination,"application/octet-stream","grimorio-"+UUID.randomUUID()+".part");
             if(partial==null)throw new IOException("Não foi possível criar o arquivo na pasta.");
             try(InputStream in=new FileInputStream(temporary);OutputStream out=resolver().openOutputStream(partial,"w")){
                 if(out==null)throw new IOException("Não foi possível gravar na pasta.");
@@ -271,7 +299,7 @@ public class GrimorioFilesPlugin extends Plugin {
             try(Cursor c=resolver().query(complete,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
                 if(c!=null&&c.moveToFirst()&&c.getString(0)!=null)actual=c.getString(0);
             }catch(Exception ignored){}
-            JSObject result=new JSObject();result.put("name",actual);result.put("path","Documents/Grimório/"+actual);clearSession();call.resolve(result);
+            JSObject result=new JSObject();result.put("name",actual);result.put("path","Documents/Grimório/"+(exporting?"Exportações/":"")+actual);clearSession();call.resolve(result);
         } catch(Exception e){
             if(partial!=null)try{DocumentsContract.deleteDocument(resolver(),partial);}catch(Exception ignored){}
             clearSession();reject(call,e);

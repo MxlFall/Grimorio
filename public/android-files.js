@@ -16,12 +16,12 @@ function decode(text){const raw=atob(text),bytes=new Uint8Array(raw.length);for(
 async function ensureFolder(api){const state=await api.folderStatus();if(!state.authorized){const selected=await api.chooseFolder();if(!selected.authorized)throw Error('A autorização da pasta não foi concluída.')}}
 async function operation(fn){if(busy)throw Error('Já há uma operação de backup em andamento.');busy=true;try{return await fn(plugin())}finally{busy=false}}
 async function chooseFolder(){return operation(api=>api.chooseFolder())}
-async function saveBackup(blob,name){
+async function saveBackup(blob,name,exportFile=false){
  if(!(blob instanceof Blob)||blob.size<=0||blob.size>LIMIT)throw Error('Backup inválido ou acima de 300 MB.');
  return operation(async api=>{
   await ensureFolder(api);let session=null;
   try{
-   ({session}=await api.beginWrite({name,size:blob.size}));
+   ({session}=await api.beginWrite({name,size:blob.size,export:exportFile}));
    for(let i=0;i<blob.size;i+=CHUNK){const bytes=new Uint8Array(await blob.slice(i,i+CHUNK).arrayBuffer());await api.writeNext({session,data:encode(bytes)})}
    return await api.finishWrite({session});
   }finally{if(session)try{await api.cancel({session})}catch(_){}}
@@ -40,5 +40,10 @@ async function pickBackup(online=false){
   }finally{if(session)try{await api.cancel({session})}catch(_){}}
  })
 }
-window.GrimorioAndroidFiles={isAndroid,chooseFolder,saveBackup,pickBackup,pickOnlineBackup:()=>pickBackup(true)};
+async function download(blob,name){
+ const safe=String(name||'arquivo').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim();
+ if(isAndroid())return await saveBackup(blob,safe,true);
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=safe;a.style.display='none';document.body.append(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}return null;
+}
+window.GrimorioAndroidFiles={isAndroid,chooseFolder,saveBackup,download,pickBackup,pickOnlineBackup:()=>pickBackup(true)};
 })();
