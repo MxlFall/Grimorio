@@ -1,0 +1,49 @@
+/* Timeline: área livre, com a mesma barra e comandos flutuantes de Vínculos. */
+.ct-document.vinculos-utility{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;gap:0;background:var(--paper);color:var(--ink);width:100%;height:100dvh;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ct-document .tree-topbar{position:relative;inset:auto;flex:none;display:flex;align-items:center;gap:5px;min-height:54px;padding:4px 6px;padding-top:calc(4px + env(safe-area-inset-top));background:var(--accent);color:var(--on-accent);z-index:8}
+.ct-document .tree-topbar .ct-ib,.ct-document .tree-bottom-controls .ct-ib{padding:0;display:grid;place-items:center;border:1px solid var(--line);color:var(--accent-ink);background:var(--paper-light);border-radius:9px;box-shadow:0 2px 5px #0000000c}
+.ct-document .tree-topbar .ct-ib{width:30px;height:30px;min-width:30px;min-height:30px;flex:0 0 30px}
+.ct-document .tree-topbar .ct-ib svg,.ct-document .tree-bottom-controls .ct-ib svg{width:19px;height:19px;stroke-width:1.8}
+.ct-document .tree-topbar .ct-cover{width:44px;height:44px;min-width:44px;flex:0 0 44px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--paper-light);color:var(--accent-ink);overflow:hidden;display:grid;place-items:center}
+.ct-document .ct-cover img{width:100%;height:100%;object-fit:cover}
+.ct-document .ct-cover svg{width:23px;height:23px}
+.ct-document.editing .ct-cover{width:30px;height:30px;min-width:30px;flex-basis:30px}
+.ct-document.editing .tree-topbar{min-height:50px}
+.ct-document .ct-title{font-size:14px;font-weight:650;height:30px;min-width:0}
+.ct-document .ct-title[readonly]{font:700 16px Georgia,serif;text-align:center;background:transparent;border-color:transparent;color:var(--on-accent)}
+.ct-document .ct-workspace{flex:1;position:relative;min-height:0;overflow:hidden;display:block}
+.ct-document .ct-scroll{position:absolute;inset:0;width:100%;height:100%;max-height:none;overflow:hidden;touch-action:none;user-select:none;overscroll-behavior:none;cursor:grab;outline-offset:-2px;background:var(--paper)}
+.ct-document .ct-scroll:active{cursor:grabbing}
+.ct-document .ct-canvas{position:absolute;top:0;left:0;min-height:0;margin:0;transform-origin:0 0;will-change:transform;touch-action:none}
+.ct-document .ct-canvas button{touch-action:none}
+.ct-document .ct-preview{position:absolute;left:10px;right:66px;bottom:10px;margin:0;max-height:35dvh;overflow:auto;z-index:5}
+.ct-document .tree-bottom-controls{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:14px;border:1px solid var(--line);background:var(--paper-light);box-shadow:0 4px 16px #0002;z-index:7}
+.ct-document .tree-bottom-controls .ct-ib{width:36px;height:36px;min-height:36px;flex:none;border-radius:10px}
+.ct-document .tree-bottom-controls .zz{display:flex;flex-direction:column;gap:0}
+.ct-document .tree-bottom-controls .zz .ct-ib{min-height:34px;height:34px;border-radius:0}
+.ct-document .tree-bottom-controls .zz .ct-ib:first-child{border-radius:10px 10px 0 0}
+.ct-document .tree-bottom-controls .zz .ct-ib:last-child{border-radius:0 0 10px 10px}
+.ct-document #ov.ct-doc-options{position:absolute;inset:0;z-index:30;display:flex;align-items:flex-start;justify-content:flex-end;padding:calc(62px + env(safe-area-inset-top)) 12px 12px;background:rgba(0,0,0,.48)}
+.ct-document #ov.ct-doc-options .options-menu{width:min(205px,calc(100vw - 24px));min-width:0;max-height:calc(100dvh - 84px);overflow:auto;background:var(--paper-light);border:1px solid var(--line);border-radius:15px;padding:5px;gap:3px;box-shadow:var(--shadow)}
+.ct-document #ov.ct-doc-options .menu-option{width:100%;display:flex;align-items:center;min-height:35px;gap:8px;padding:5px 7px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-align:left;font:600 12px Inter,system-ui,sans-serif}
+.ct-document #ov.ct-doc-options .menu-option-icon{width:24px;height:24px;flex:0 0 24px;display:grid;place-items:center;background:var(--paper-deep);color:var(--accent-ink);border:1px solid var(--line);border-radius:6px}
+.ct-document #ov.ct-doc-options .menu-option-icon svg{width:19px;height:19px}
+.ct-version-list{display:grid;gap:7px}
+.ct-version-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:5px;padding:7px 0;border-bottom:1px solid var(--line)}
+.ct-version-row>div{min-width:0;display:flex;flex-direction:column;gap:3px}
+.ct-version-row strong{font-size:12px}.ct-version-row small{font-size:10px;color:var(--muted)}.ct-version-row button{font-size:11px;padding:5px 7px;min-height:32px}
+@media(min-width:391px){.ct-document .tree-topbar .ct-ib{width:32px;height:32px;min-width:32px;flex-basis:32px}.ct-document .tree-topbar .ct-cover{width:46px;height:46px;min-width:46px;flex-basis:46px}}
+
+/* Documento aberto: substituição real do cabeçalho global, como no Vínculos. */
+body.timeline-active.ct-document-active{height:100dvh;min-height:100dvh;overflow:hidden;overscroll-behavior:none}
+body.timeline-active.ct-document-active>.app-shell{height:100dvh;min-height:0;overflow:hidden}
+body.timeline-active.ct-document-active>.app-shell>.topbar{display:none!important}
+body.timeline-active.ct-document-active .main-content{display:flex;flex-direction:column;flex:1;min-height:0;height:auto;padding:0;margin:0;overflow:hidden}
+body.timeline-active.ct-document-active #utilityScreen{display:flex;flex:1;min-height:0;height:100%;padding:0;margin:0;overflow:hidden}
+body.timeline-active.ct-document-active #utilityScreen>.content-toolbar{display:none!important}
+body.timeline-active.ct-document-active #utilityGrid.ct-root{position:relative;display:block;flex:1;width:100%;height:100%;min-height:0;margin:0;padding:0;overflow:hidden}
+body.timeline-active.ct-document-active #utilityGrid>.ct-document.vinculos-utility{position:absolute;inset:0;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
+body.timeline-active.ct-document-active .ct-document .ct-workspace{flex:1 1 0;width:100%;min-height:0;overflow:hidden;position:relative}
+body.timeline-active.ct-document-active .ct-document .ct-scroll{position:absolute;inset:0;width:100%;height:100%;max-height:none;min-height:0;border:0;border-radius:0;margin:0;padding:0;overflow:hidden;touch-action:none!important;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+body.timeline-active.ct-document-active .ct-scroll .ct-canvas,body.timeline-active.ct-document-active .ct-scroll .ct-canvas *{touch-action:none!important;-webkit-user-select:none;user-select:none}
+body.timeline-active.ct-document-active .ct-document .ct-canvas{background:transparent;border:0;box-shadow:none;overflow:visible}

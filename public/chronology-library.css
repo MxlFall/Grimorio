@@ -1,0 +1,13 @@
+/* A biblioteca da Cronologia utiliza os mesmos componentes da biblioteca de Vínculos. */
+body.timeline-active:not(.ct-document-active){height:100dvh;min-height:100dvh;overflow:hidden}
+body.timeline-active:not(.ct-document-active) .app-shell{height:100dvh;min-height:0;overflow:hidden}
+body.timeline-active:not(.ct-document-active) .main-content{flex:1;min-height:0;height:auto;padding:0;overflow:hidden}
+body.timeline-active:not(.ct-document-active) #utilityScreen{display:flex;flex:1;height:100%;min-height:0;padding:0;margin:0;overflow:hidden}
+body.timeline-active:not(.ct-document-active) #utilityScreen>.content-toolbar{display:none}
+body.timeline-active:not(.ct-document-active) #utilityGrid.ct-root{position:relative;display:block;flex:1;width:100%;height:100%;min-height:0;margin:0;padding:0;overflow:hidden}
+.ct-library .file:focus-visible{outline:2px solid var(--grim-accent);outline-offset:2px}
+.ct-library .file .fi svg,.ct-library .vinculos-trash-cover svg,.ct-library .home-create svg,.ct-library .vinculos-search-result-icon svg,.ct-library .app-empty-icon svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ct-library .file .fi svg{width:38px;height:38px}
+.ct-library .vinculos-trash-cover .fp{width:100%;height:100%;border:0;border-radius:0}
+.ct-library .vinculos-search-result-icon svg{width:20px;height:20px}
+#selectionBar[data-ct-selection] button[data-ct-selection="delete-selected"]:not(:disabled),#selectionBar[data-ct-selection] button[data-ct-selection="purge-selected"]:not(:disabled){color:var(--danger)}

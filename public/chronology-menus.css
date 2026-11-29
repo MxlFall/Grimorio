@@ -1,0 +1,76 @@
+/* Menus da Cronologia seguem os componentes compartilhados do Grimório. */
+body.timeline-active #modalBackdrop{z-index:10002}
+body.timeline-active #optionsPopover .option-list .option-tool.danger{color:var(--danger)}
+body.timeline-active #optionsPopover .option-list .option-tool.danger svg{stroke:currentColor;color:inherit}
+.ct-overlay.note-element-dialog{inset:auto 0 auto;top:var(--grim-visible-top,0px);height:var(--grim-visible-height,100dvh);z-index:10000;padding:10px;background:#0007}
+.ct-dialog.note-element-card{width:min(100%,470px);max-height:100%;box-shadow:0 6px 24px #0004}
+.ct-dialog .note-element-head,.ct-dialog .note-element-foot{padding:10px;flex:none}
+.ct-dialog .note-element-head h2{font-size:15px;font-weight:600}
+.ct-dialog .note-element-head button{width:30px;height:30px;min-height:30px;padding:0}
+.ct-dialog .note-element-body{padding:10px;gap:8px;overscroll-behavior:contain}
+.ct-dialog .note-element-body label{margin:0;font-weight:500;gap:4px}
+.ct-dialog .note-element-body input:not([type=checkbox]):not([type=file]):not([type=hidden]),.ct-dialog .note-element-body textarea{padding:6px;min-height:36px}
+.ct-dialog .note-element-foot button{background:var(--paper-deep);min-height:34px;font-size:12px;padding:7px 12px;border-radius:5px}
+.ct-dialog .note-element-foot button[data-element-apply]{background:var(--accent);color:var(--on-accent)}
+.ct-dialog .ct-danger{color:var(--danger)}
+.ct-dialog .ct-two button{display:flex;align-items:center;justify-content:center;gap:5px;background:var(--paper-deep)}
+.ct-section-label{font-size:12px;font-weight:600;margin:0 0 5px}
+.ct-color-picker details{margin-top:5px;border:1px solid var(--line);border-radius:5px;padding:5px}
+.ct-color-picker summary{cursor:pointer;font-size:12px;color:var(--ink);padding:2px 3px}
+.ct-swatches{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.ct-full-palette{grid-template-columns:repeat(12,minmax(0,1fr));max-height:200px;overflow:auto;padding:4px 1px 2px}
+.ct-dialog .ct-swatches button{min-width:0;min-height:0;aspect-ratio:1;padding:3px;border-radius:4px;display:grid;place-items:center}
+.ct-swatches button span{display:block;width:100%;height:100%;border:1px solid var(--line);border-radius:2px}
+.ct-dialog .ct-swatches button.is-current,.ct-dialog .ct-lane-choices button.is-current{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink);background:var(--accent-soft)}
+.ct-lane-choices{display:flex;flex-direction:column;gap:4px;max-height:155px;overflow:auto}
+.ct-dialog .ct-lane-choices button{display:flex;gap:6px;align-items:center;text-align:left;min-height:34px}
+.ct-lane-choices svg{color:var(--accent-ink)}
+.ct-lane-choices span{min-width:0;overflow-wrap:anywhere}
+.ct-dialog input[type=hidden],.ct-dialog input[type=file][hidden]{display:none!important}
+.ct-toolbar button:last-child{margin-left:0;color:var(--ink)}
+.ct-app .ct-toolbar button svg,.ct-app .ct-heading button:not(.ct-primary) svg,.ct-app .ct-preview-actions button svg{color:var(--accent-ink)}
+.ct-app .ct-toolbar .ct-primary svg{color:var(--on-accent)}
+.ct-app .ct-list-item,.ct-app .ct-preview{border-radius:7px}
+.ct-photo-overlay{z-index:10003}
+@media(max-width:360px){.ct-full-palette{grid-template-columns:repeat(10,minmax(0,1fr))}.ct-dialog .note-element-body{padding:9px}}
+/* Organização baseada na grade, barra superior e controles flutuantes do Vínculos. */
+.ct-home{min-height:calc(100dvh - 100px);padding-bottom:78px}
+.ct-file-grid{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:12px;padding:10px 5px}
+.ct-file-grid .ct-empty{width:100%;padding:55px 10px}
+.ct-app button.ct-file{position:relative;width:78px;padding:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:center;min-height:90px}
+.ct-file-icon{height:66px;display:grid;place-items:center;color:var(--accent-ink)}
+.ct-app .ct-file-icon svg{width:42px;height:42px;stroke-width:1.4}
+.ct-file-name{display:block;border:1px solid var(--line);border-radius:9px;background:var(--paper-light);padding:6px 4px;font-size:12px;font-weight:550;overflow-wrap:anywhere;box-shadow:0 2px 5px #0000000c}
+.ct-file.on .ct-file-name{background:var(--accent-soft);border-color:var(--accent)}
+.ct-file.on .ct-file-icon{outline:2px solid var(--accent);border-radius:8px}
+.ct-file-check{position:absolute;right:4px;top:4px;width:19px;height:19px;border:1px solid var(--line);border-radius:50%;background:var(--paper-light);color:var(--accent-ink);display:grid;place-items:center;font-size:11px;font-weight:700}
+.ct-home-bottom{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 16px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;background:linear-gradient(to top,var(--paper) 70%,transparent)}
+.ct-app button.ct-create{min-height:48px;padding:8px 16px;border-radius:16px;display:flex;align-items:center;gap:7px;box-shadow:0 3px 12px #0002}
+.ct-app .ct-create svg{width:23px;height:23px;stroke-width:2}
+.ct-home-search{display:flex;gap:5px;padding:0 5px}
+.ct-home-search input{flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--paper-light);color:var(--ink);font:inherit;font-size:14px}
+.ct-select-bar{display:flex;align-items:center;justify-content:center;gap:8px;width:min(400px,100%);padding:5px;border:1px solid var(--line);border-radius:9px;background:var(--paper-light)}
+.ct-select-bar button{display:flex;flex:1;flex-direction:column;align-items:center;gap:4px;border:0;background:transparent;font-size:11px;padding:5px 2px}
+.ct-select-bar button svg{width:22px;height:22px;color:var(--accent-ink)}
+body.ct-document-active #utilityGrid{position:static}
+.ct-document{position:fixed;inset:0;z-index:9;background:var(--paper);display:flex;flex-direction:column;gap:0;width:100%;height:100dvh;overflow:hidden}
+.ct-topbar{flex:none;min-height:50px;display:flex;align-items:center;gap:6px;padding:calc(4px + env(safe-area-inset-top)) 8px 4px;background:var(--accent);color:var(--on-accent);box-shadow:0 3px 12px #0003;z-index:2}
+.ct-app button.ct-ib{width:32px;height:32px;min-width:32px;min-height:32px;flex:0 0 32px;padding:0;display:grid;place-items:center;border-radius:8px;border:1px solid color-mix(in srgb,var(--on-accent) 70%,transparent);background:var(--paper-light);color:var(--accent-ink)}
+.ct-app .ct-ib span:empty{display:none}
+.ct-top-symbol{flex:0 0 32px;height:32px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--on-accent) 70%,transparent);border-radius:8px;background:var(--paper-light);color:var(--accent-ink)}
+.ct-top-symbol svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.ct-title{width:0;min-width:0;flex:1;height:32px;padding:4px 8px;font-family:inherit;font-size:14px;font-weight:650;border:1px solid var(--line);border-radius:8px;background:var(--paper-light);color:var(--ink)}
+.ct-title[readonly]{background:transparent;border-color:transparent;color:var(--on-accent);text-align:center;font:600 16px Georgia,serif}
+.ct-workspace{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ct-document .ct-scroll{flex:1;min-height:0;max-height:none;border:0;border-radius:0;background:var(--paper);width:100%;overscroll-behavior:contain}
+.ct-document .ct-canvas{min-height:100%;margin-top:0}
+.ct-document .ct-canvas>svg{position:absolute}
+.ct-document .ct-lane-label,.ct-document .ct-point{background:var(--paper-light)}
+.ct-document .ct-preview{flex:none;margin:0 66px 12px 10px;max-height:35dvh;overflow:auto}
+.ct-document .ct-bottom-controls{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px;border:1px solid var(--line);border-radius:14px;background:var(--paper-light);box-shadow:0 4px 16px #0002;z-index:3}
+.ct-document .ct-bottom-controls button{width:36px;min-width:36px;min-height:34px;padding:4px 2px;font-size:11px}
+.ct-document .ct-bottom-controls .ct-ib{flex:none;height:36px;min-height:36px}
+body.ct-document-active #optionsPopover{z-index:10001;width:min(230px,calc(100vw - 20px))}
+body.ct-document-active #optionsPopover .option-tool{min-height:35px}
+body.ct-document-active #optionsPopover .option-tool svg{width:19px;height:19px}
+@media(max-width:390px){.ct-topbar{gap:4px;padding-left:6px;padding-right:6px}.ct-app .ct-topbar .ct-ib,.ct-top-symbol{width:30px;height:30px;min-width:30px;min-height:30px;flex-basis:30px}.ct-title{height:30px;font-size:13px}.ct-title[readonly]{font-size:14px}.ct-file-grid{gap:10px}}
