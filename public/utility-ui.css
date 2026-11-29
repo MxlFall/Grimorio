@@ -1,0 +1,262 @@
+/* Controles compartilhados: mantém a disposição própria de cada utilidade. */
+#selectionBar:not(.hidden),.grim-gallery-trash-tools{
+ background:var(--paper-light);color:var(--ink);border-color:var(--line);
+ gap:4px;align-items:stretch;padding-block:4px;
+}
+#selectionBar button,.grim-gallery-trash-tools button{
+ flex:1 1 0;min-width:0;min-height:38px;max-width:105px;
+ display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
+ padding:3px 2px;color:var(--ink);background:transparent;border:0;border-radius:6px;
+}
+#selectionBar button:active,.grim-gallery-trash-tools button:active{background:var(--accent-soft)}
+#selectionBar button:disabled,.grim-gallery-trash-tools button:disabled{opacity:.38}
+#selectionBar .selection-symbol,.grim-gallery-trash-tools .selection-symbol{width:18px;height:18px;min-height:18px;display:grid;place-items:center}
+#selectionBar .selection-symbol svg,.grim-gallery-trash-tools .selection-symbol svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+#selectionBar small,.grim-gallery-trash-tools button{font-size:10px;line-height:1.15}
+#selectionBar[data-trash="true"] small{font-size:9px;white-space:normal;letter-spacing:0}
+#selectionBar button[data-selection="delete"]:not(:disabled),#selectionBar button[data-trash-action="delete"]:not(:disabled),#selectionBar button[data-vinculos-selection="delete"]:not(:disabled),#selectionBar button[data-vinculos-trash-selection="delete"]:not(:disabled){color:var(--danger)}
+#selectionBar button:focus-visible,.grim-gallery-trash-tools button:focus-visible,#optionsPopover button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#optionsPopover{background:var(--paper-light);color:var(--ink);border:1px solid var(--line);overscroll-behavior:contain}
+#optionsPopover .option-tool,#optionsPopover .option-list button{color:var(--ink)}
+#optionsPopover .option-tool.active,#optionsPopover .option-list button.active{background:var(--accent-soft);color:var(--accent-ink)}
+#optionsPopover .danger{color:var(--danger)}
+#optionsPopover .option-tool:active,#optionsPopover .option-list button:active{background:var(--accent-soft)}
+#optionsPopover .option-tool svg{stroke:currentColor}
+#modalBackdrop:not(.hidden){padding-top:calc(12px + var(--grim-visible-top,0px));padding-bottom:calc(12px + var(--grim-visible-bottom,0px))}
+#modalBackdrop .dialog{max-height:calc(var(--grim-visible-height,100dvh) - 24px);overflow-y:auto;overscroll-behavior:contain}
+.grim-gallery-external-picker{padding-top:calc(8px + var(--grim-visible-top,0px));padding-bottom:calc(8px + var(--grim-visible-bottom,0px))}
+.grim-gallery-external-picker .grim-gallery-dialog{max-height:calc(var(--grim-visible-height,100dvh) - 16px);overflow-y:auto;overscroll-behavior:contain}
+.cal-repeat-menu,.cal-sort-menu{max-height:min(280px,calc(var(--grim-visible-height,100dvh) - 32px));overflow-y:auto;overscroll-behavior:contain}
+
+/* Destino atual das notas: marcação temática, inclusive para seleção múltipla. */
+.folder-move-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;background:var(--paper-light);border-color:var(--line);color:var(--ink)}
+.folder-move-list button.folder-move-selected,.theme-dark .folder-move-list button.folder-move-selected{background:var(--accent-soft);border:1px solid var(--accent-ink);font-weight:600}
+.folder-move-list button.folder-move-selected:disabled{opacity:1;pointer-events:none;cursor:default}
+.folder-move-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.folder-move-indicator{display:flex;align-items:center;gap:4px;flex:none;font-size:10px;color:var(--accent-ink);font-weight:600}
+.folder-move-indicator svg,.note-version-preview-bar button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.folder-move-dialog{max-height:min(72dvh,560px,calc(var(--grim-visible-height,100dvh) - 24px));overflow:hidden}
+.note-version-list button{display:flex!important;flex-direction:column;align-items:flex-start;gap:3px;min-height:52px;overflow-wrap:anywhere}
+.note-version-list-name,.note-version-list small,.note-version-empty{font-size:11px;color:var(--muted)}
+.note-version-list strong{font-size:12px;color:var(--ink);font-weight:600;max-width:100%;overflow-wrap:anywhere}
+.note-version-empty{padding:8px;line-height:1.5}
+.note-version-preview-bar{min-height:52px;height:auto;padding-top:calc(7px + env(safe-area-inset-top,0px));padding-bottom:7px;grid-template-columns:36px minmax(0,1fr) 36px}
+.note-version-preview-bar button{display:grid;place-items:center;width:36px;height:36px;border-radius:7px}
+.note-version-preview-bar button svg{width:21px;height:21px}
+.note-version-preview-actions{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.note-version-preview-actions button{flex:1;max-width:180px;min-height:40px;border:1px solid var(--line);color:var(--ink);background:var(--paper-deep)}
+.note-version-preview-actions button:first-child{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.note-version-preview-actions button:last-child{color:var(--danger)}
+.note-version-preview-body table{width:auto;max-width:100%;border-collapse:collapse}
+.note-version-preview-body th,.note-version-preview-body td{border:1px solid var(--line);padding:5px 7px;overflow-wrap:anywhere}
+@media(max-width:360px){#selectionBar small,.grim-gallery-trash-tools button{font-size:9px}#selectionBar[data-trash="true"] small{font-size:8.5px}}
+
+/* Editor: reserva de espaço pelo conjunto real de ferramentas abertas. */
+#noteViewer.editing-content .note-viewer-content{padding-bottom:max(48px,var(--grim-editor-stack,48px))!important}
+#noteViewer.editing-content #viewerNoteBody{scroll-margin-bottom:var(--grim-editor-stack,48px)}
+#editorFixedBar button:disabled,#editorTableTools button:disabled{opacity:.38}
+#selectionFormatBar,#illustratedGroupTools{background:var(--paper-light);color:var(--ink);border-color:var(--line)}
+#selectionFormatBar button:active,#illustratedGroupTools button:active{background:var(--accent-soft)}
+#editorTableTools{border-color:var(--line)}
+#illustratedDeleteConfirm{border-color:var(--line)}
+#illustratedDeleteConfirm button{background:var(--paper-deep);color:var(--ink)}
+#illustratedDeleteConfirm button.confirm{background:var(--danger);color:#fff}
+#editorFixedBar button:focus-visible,#selectionFormatBar button:focus-visible,#editorTableTools button:focus-visible,#illustratedGroupTools button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#selectionFormatPanel .format-color-grid{grid-auto-rows:minmax(16px,1fr);grid-template-rows:repeat(10,minmax(16px,1fr));flex-shrink:0}
+#selectionFormatPanel[data-action="image-tools"]{overflow-y:auto}
+
+/* Emojis ocupam o espaço do teclado, e apenas este painel fica abaixo da barra fixa. */
+.editor-emoji-panel{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:29;width:min(100%,900px);height:min(248px,38dvh);max-height:calc(var(--grim-visible-height,100dvh) - 70px);display:flex;flex-direction:column;gap:4px;padding:5px 7px max(5px,env(safe-area-inset-bottom,0px));background:var(--paper-light);color:var(--ink);border-top:1px solid var(--line);overscroll-behavior:contain;box-sizing:border-box}
+.editor-emoji-panel.hidden{display:none!important}
+.emoji-panel-head{display:flex;align-items:center;gap:6px;flex:none;min-height:29px;padding:0 2px}
+.emoji-panel-head strong{flex:1;font-size:12px}
+.emoji-panel-head button{display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);border-radius:5px;background:var(--paper-deep);color:var(--ink);min-height:28px;padding:4px 8px;font-size:11px}
+.emoji-panel-head button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.emoji-panel-head button[data-emoji-close]{font-size:18px;line-height:1;min-width:28px;padding:0}
+.emoji-category-tabs{flex:none;display:flex;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;white-space:nowrap}
+.emoji-category-tabs button{flex:none;min-height:28px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink);font-size:11px;padding:4px 8px}
+.emoji-category-tabs button.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.emoji-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(35px,1fr));grid-auto-rows:37px;gap:2px;overflow:auto;overscroll-behavior:contain;align-content:start}
+.emoji-grid button{min-width:0;display:grid;place-items:center;background:transparent;border:0;border-radius:5px;color:var(--ink);padding:0;font-family:"Noto Color Emoji","Segoe UI Emoji","Apple Color Emoji",sans-serif;font-size:24px;line-height:1.1}
+.emoji-grid button:active{background:var(--accent-soft)}
+#editorFixedBar [data-fixed-tool="emoji"].is-current{background:var(--accent);color:var(--on-accent)}
+::highlight(grim-note-search){background-color:#f4d98e;color:#352a1c}
+::highlight(grim-note-search-active){background-color:#d49a3b;color:#21180e}
+@media(max-height:420px){.editor-emoji-panel{height:min(210px,55dvh)}}
+/* Dock único: evita deslocamento independente da barra e do seletor no Android. */
+#editorEmojiDock{position:fixed;left:0;right:0;margin:0 auto;z-index:45;width:100%;max-width:900px;background:var(--paper-light,#f1ede4);box-shadow:0 -2px 12px #0002;overflow:hidden}
+#editorEmojiDock.hidden{display:none!important}
+
+/* Duas páginas da barra, com alternador fixo e área interna rolável. */
+#editorFixedBar{overflow:hidden;gap:0}
+#editorFixedBar .fixed-tool-page{display:flex;align-items:center;flex:1 1 auto;min-width:0;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+#editorFixedBar .fixed-tool-page.hidden{display:none!important}
+#editorFixedBar .fixed-tool-page::-webkit-scrollbar{display:none}
+#editorFixedBar #editorFixedSwitch{flex:0 0 33px;width:33px;border-left:1px solid #806344;border-radius:0;background:rgba(128,99,68,.2)}
+#editorFixedBar [data-fixed-tool="characters"].is-current{background:var(--accent,#806344);color:var(--on-accent,#fff)}
+.emoji-grid.symbol-grid button{font:24px/1.15 "Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans",sans-serif}
+.emoji-grid small{grid-column:1/-1;padding:8px;color:var(--ink-soft)}
+/* Elementos da nota, também visíveis em leitura e versões. */
+.note-divider-block{margin:8px 0;min-height:12px;display:flex;align-items:center}
+.note-divider-block hr{border:0;border-top:1px solid currentColor;opacity:.65;width:100%;margin:0}
+.note-webchart-block{max-width:100%;width:min(100%,540px);margin:8px auto;text-align:center;color:inherit;break-inside:avoid}
+.note-webchart-block svg{display:block;width:100%;height:auto;overflow:visible;font-family:system-ui,sans-serif}
+.note-webchart-title{display:block;text-align:center;font-size:1em}
+.note-body-editable .note-webchart-block,.note-body-editable .note-divider-block{cursor:pointer}
+.note-photo-slot .photo-slot-placeholder{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:var(--slot-width,50%);aspect-ratio:var(--slot-ratio,1 / 1);max-width:100%;border:1px dashed var(--accent,#806344);border-radius:5px;background:color-mix(in srgb,var(--paper-deep,#e7e0d5) 48%,transparent);color:var(--ink-soft,#806344);font:11px/1.2 system-ui,sans-serif;overflow:hidden;vertical-align:middle;padding:3px;box-sizing:border-box}
+.photo-slot-placeholder svg{width:min(24px,70%);height:auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.note-photo-slot[data-image-size="10"] .photo-slot-placeholder span,.note-photo-slot[data-image-size="25"] .photo-slot-placeholder span{font-size:9px}
+.note-photo-slot img{display:block;max-width:100%;aspect-ratio:var(--slot-ratio,1 / 1);height:auto;object-fit:contain}
+.note-element-dialog{position:fixed;left:0;right:0;top:var(--grim-visible-top,0);height:var(--grim-visible-height,100dvh);z-index:10000;background:#0007;display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box}
+.note-element-card{display:flex;flex-direction:column;max-height:100%;width:min(100%,470px);background:var(--paper-light,#f1ede4);color:var(--ink,#302a24);border:1px solid var(--line,#b99a70);border-radius:9px;overflow:hidden;box-shadow:0 6px 24px #0004}
+.note-element-head,.note-element-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-bottom:1px solid var(--line);flex:none}
+.note-element-head button{font-size:22px;width:30px;height:30px;background:transparent;color:inherit}
+.note-element-body{padding:10px;overflow:auto;min-height:0;overscroll-behavior:contain}
+.note-element-foot{border-top:1px solid var(--line);border-bottom:0;justify-content:flex-end}
+.note-element-foot button,.note-element-actions button{border:1px solid var(--line);border-radius:5px;padding:7px 12px;background:var(--paper-deep);color:var(--ink);min-height:34px;font-size:12px}
+.note-element-foot [data-element-apply]{background:var(--accent,#806344);color:var(--on-accent,#fff)}
+.note-element-body label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink);margin-bottom:8px;min-width:0}
+.note-element-body input:not([type=checkbox]),.note-element-body select{width:100%;min-width:0;min-height:36px;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:5px;box-sizing:border-box}
+.note-element-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.note-chart-axes>div{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:6px;margin-bottom:5px}
+.note-chart-form details{margin:8px 0;border:1px solid var(--line);border-radius:5px;padding:8px}
+.note-chart-form summary{cursor:pointer;font-size:13px;margin-bottom:5px}
+.note-chart-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.note-chart-checks label{display:flex;flex-direction:row;align-items:center}
+.note-chart-preview{max-width:340px}
+
+/* Gráfico de Teia: edição da matriz separada dos valores. */
+.note-webchart-block{position:relative;margin:10px auto}
+.note-webchart-block svg{overflow:hidden;font-family:system-ui,sans-serif}
+.note-webchart-block .note-webchart-edit{display:none!important}
+#viewerNoteBody.note-body-editable .note-webchart-edit{position:absolute;top:3px;right:3px;display:grid!important;place-items:center;width:25px;height:25px;padding:4px;border-radius:5px;border:1px solid var(--line,#b99a70);background:var(--paper-light,#f1ede4);color:var(--accent,#806344);z-index:2;box-shadow:0 1px 3px #0002}
+.note-webchart-edit svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.webchart-dialog .note-element-card{max-width:440px}
+.webchart-dialog .note-element-body{padding:10px 12px}
+.chart-info{font-size:11px;color:var(--ink-soft,var(--ink));margin-bottom:8px}
+.chart-section-label{font-size:12px;font-weight:600;margin:10px 0 5px}
+.chart-matrix-axes>div{grid-template-columns:minmax(0,1fr) 32px 32px;gap:4px}
+.chart-matrix-axes button,.chart-shape-buttons button,.chart-scale-buttons button,.chart-matrix-link{border:1px solid var(--line);border-radius:5px;color:var(--ink);background:var(--paper);padding:5px;min-height:34px;font-size:12px}
+.chart-matrix-axes button:disabled{opacity:.35}
+.chart-shape-buttons,.chart-scale-buttons{display:flex;gap:5px;margin-bottom:6px}
+.chart-shape-buttons button,.chart-scale-buttons button{flex:1}
+.chart-shape-buttons button.is-current,.chart-scale-buttons button.is-current{background:var(--accent,#806344);color:var(--on-accent,#fff);border-color:var(--accent,#806344)}
+.chart-scale-info{display:block;font-size:11px;margin:4px 0;color:var(--ink-soft,var(--ink))}
+.chart-matrix-form [data-chart-manual][hidden]{display:none!important}
+.chart-value-rows{display:flex;flex-direction:column;gap:4px}
+.chart-value-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,1fr) 64px;align-items:center;gap:6px;min-height:40px;border-bottom:1px solid var(--line)}
+.chart-value-row span{font-size:12px;overflow-wrap:anywhere}
+.webchart-dialog .chart-value-row input[type=range]{padding:0;min-height:32px;border:0;background:transparent;accent-color:var(--accent)}
+.webchart-dialog .chart-value-row input[type=number]{min-height:32px;text-align:center;padding:3px;font-size:16px}
+.chart-matrix-link{width:100%;margin-top:10px}
+.webchart-dialog .note-chart-preview{width:100%;max-width:340px;margin:0 auto 8px}
+.chart-matrix-form .note-chart-preview{border:1px solid var(--line);border-radius:5px}
+
+/* Campos preenchíveis de fichas, com marcação discreta e lápis somente em edição. */
+.note-fill-field{display:inline-flex;position:relative;align-items:baseline;gap:0;vertical-align:baseline;min-width:0;max-width:100%;padding:0;border:0;border-radius:2px;background:transparent;color:inherit;box-sizing:border-box;line-height:inherit;white-space:normal;overflow-wrap:anywhere}
+.note-fill-field[data-field-kind="number"]{min-width:0;font-variant-numeric:tabular-nums}
+.note-fill-field .note-field-value{min-width:0;flex:1 1 auto;text-align:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+#viewerNoteBody:not(.note-body-editable) .note-fill-field,.note-version-body .note-fill-field{border-color:transparent;background:transparent;box-shadow:none}
+.note-field-format{display:flex;flex-direction:column;gap:5px;margin:5px 0 10px}.note-field-format .field-align-row{height:auto;justify-content:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:5px;background:var(--paper)}.note-field-format .field-align-row button{flex:1 1 0;min-width:0;width:auto;height:32px}.field-font-trigger,.field-font-inherit{position:relative;display:flex;align-items:center;justify-content:center;min-height:34px;width:100%;padding:5px 25px;border:1px solid var(--line);border-radius:5px;color:var(--ink);background:var(--paper);font-size:13px}.field-font-trigger i{position:absolute;right:9px;font-style:normal;font-size:15px}.field-font-trigger[aria-expanded=true] i{transform:rotate(180deg)}.field-font-picker{padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--paper-light)}.field-font-picker .field-font-inherit{margin-bottom:5px}.field-font-picker .field-font-inherit.is-current{background:var(--accent);color:var(--on-accent)}.field-font-picker .format-font-list{grid-template-columns:repeat(2,minmax(0,1fr))}.field-font-picker .format-font-list button{overflow-wrap:anywhere;min-width:0}.note-field-format input[type=hidden]{display:none}
+.field-format-toolbar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:3px;border:1px solid var(--line);border-radius:5px;background:var(--paper)}.field-format-toolbar button{position:relative;min-width:0;height:34px;padding:4px;display:grid;place-items:center;background:transparent;color:var(--ink);border:1px solid transparent;border-radius:4px}.field-format-toolbar button.is-current{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}.field-format-toolbar button.is-open{box-shadow:inset 0 0 0 1px var(--line)}.field-format-toolbar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.field-format-toolbar button.has-swatch::after{content:'';position:absolute;bottom:2px;left:23%;width:54%;height:3px;border-radius:1px;background:var(--field-swatch);box-shadow:0 0 0 1px var(--paper)}.field-format-extra{padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--paper-light)}.field-format-extra .format-size-row{grid-template-columns:repeat(10,minmax(0,1fr));margin-top:5px}.field-format-extra .format-color-grid{grid-template-rows:repeat(10,minmax(0,1fr));gap:3px}.field-format-reset{width:100%;padding:5px;color:var(--ink);border:1px solid var(--line);border-radius:4px;background:var(--paper);font-size:12px}.field-format-reset.is-current{background:var(--accent);color:var(--on-accent,#fff)}
+.photo-slot-delete-action{display:flex!important;align-items:center;justify-content:center;gap:5px;color:var(--danger,#b4473b)!important}.photo-slot-delete-action svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.note-fill-field .note-field-value.is-empty::before{content:attr(data-placeholder);color:inherit;opacity:.75;font-size:inherit}
+.note-fill-field.note-fill-multiline{display:flex;width:100%;min-height:0;align-items:flex-start;margin:0}
+.note-fill-field[data-field-align=left],.note-fill-field[data-field-align=center],.note-fill-field[data-field-align=right]{display:flex;width:fit-content;max-width:100%;margin-top:0;margin-bottom:0}.note-fill-field[data-field-align=left]{margin-left:0;margin-right:auto}.note-fill-field[data-field-align=center]{margin-left:auto;margin-right:auto}.note-fill-field[data-field-align=right]{margin-left:auto;margin-right:0}.note-fill-field[data-field-align=justify]{display:flex;width:100%;margin:0}.note-fill-field[data-field-align=left].note-fill-multiline,.note-fill-field[data-field-align=center].note-fill-multiline,.note-fill-field[data-field-align=right].note-fill-multiline{width:min(100%,max(12ch,var(--field-ch,12ch)))}.note-fill-field[data-field-align=left] .note-field-value,.note-fill-field[data-field-align=center] .note-field-value,.note-fill-field[data-field-align=right] .note-field-value,.note-fill-field[data-field-align=justify] .note-field-value{flex:0 1 auto}.note-fill-field[data-field-align=justify] .note-field-control{flex:1 1 auto}
+.note-fill-field .note-field-edit{display:none!important}
+#viewerNoteBody.note-body-editable .note-fill-field{cursor:text;box-shadow:0 0 0 1px var(--line,#b99a70)}
+#viewerNoteBody.note-body-editable .note-field-edit{display:grid!important;place-items:center;flex:0 0 23px;width:23px;height:23px;min-height:23px;padding:3px;border:1px solid var(--line,#b99a70);border-radius:4px;background:var(--paper-light,#f1ede4);color:var(--accent,#806344);margin-left:auto}
+.note-field-edit svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.note-field-dialog .note-element-card{max-width:390px}
+.note-field-dialog .note-field-toggle{flex-direction:row;align-items:center;gap:7px;min-height:28px}
+.note-field-dialog input[type=checkbox]{accent-color:var(--accent)}
+.note-field-dialog [data-field-limit][hidden],.note-field-dialog [data-field-numeric-options][hidden],.note-field-dialog [data-field-text-options][hidden]{display:none!important}
+.note-field-dialog [data-field-limit-unit]{display:inline}
+.note-field-dialog textarea{width:100%;resize:vertical;min-height:90px;padding:7px;font:16px system-ui,sans-serif;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:5px;box-sizing:border-box}
+.note-field-counter,.note-field-error{display:block;font-size:11px;margin:5px 0;overflow-wrap:anywhere}
+.note-field-counter{color:var(--ink-soft,var(--ink))}
+.note-field-error{color:var(--danger,#b4473b)}
+.note-field-error:empty{display:none}
+.note-field-preview{min-height:40px;padding:8px;border:1px solid var(--line);border-radius:5px;background:var(--paper)}
+#viewerNoteBody.note-body-editable [data-field-caret-line]{min-height:1em;cursor:text}
+
+/* Preenchimento diretamente na nota; o texto indicativo é um placeholder nativo. */
+.note-fill-field .note-field-control{display:none}
+.note-kind-label{font-size:10px!important;font-weight:500;opacity:.72;margin-left:4px;white-space:nowrap}.sheet-fill-mode .note-field-edit,.sheet-fill-mode #editorFixedBar,.sheet-fill-mode #selectionFormatBar,.sheet-fill-mode #selectionFormatPanel,.sheet-fill-mode #editorTableTools,.sheet-fill-mode #illustratedGroupTools,.sheet-fill-mode #illustratedDeleteConfirm{display:none!important}.sheet-fill-mode #viewerNoteBody [data-note-field]{cursor:text}.sheet-fill-mode #viewerNoteBody [data-note-field] .note-field-control{pointer-events:auto}
+#viewerNoteBody.note-body-editable .note-fill-field .note-field-value{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+#viewerNoteBody.note-body-editable .note-fill-field .note-field-value.is-empty::before{content:none}
+#viewerNoteBody.note-body-editable .note-fill-field .note-field-control{display:block;min-width:0;width:var(--field-ch,5ch);max-width:100%;flex:1 1 auto;text-align:inherit;border:0;outline:0;background:transparent;color:inherit;padding:0;margin:0;font:inherit;line-height:inherit;border-radius:0;box-shadow:none;box-sizing:border-box}
+#viewerNoteBody.note-body-editable .note-fill-field .note-field-control::placeholder{color:inherit;opacity:.75}
+#viewerNoteBody.note-body-editable .note-fill-field:focus-within{box-shadow:0 0 0 1px var(--accent,#806344)}
+#viewerNoteBody.note-body-editable .note-fill-field .note-field-control[aria-invalid=true]{text-decoration:underline wavy var(--danger,#b4473b)}
+#viewerNoteBody.note-body-editable .note-fill-multiline .note-field-control{width:100%;flex:1 1 auto;min-height:0;resize:none;overflow:hidden;white-space:pre-wrap}
+#viewerNoteBody.note-body-editable [data-text-locked=true] .note-field-control{pointer-events:none}
+.note-element-actions{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.note-slot-preview{padding:8px 0}
+
+/* Configuração de reserva com controles próprios do Grimório. */
+.photo-slot-dialog .note-element-card{max-width:390px}
+.photo-slot-dialog .note-element-body{padding:10px 12px}
+.photo-slot-settings{display:flex;flex-direction:column;gap:9px}
+.photo-slot-field>strong{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+.photo-slot-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.photo-slot-options.photo-slot-sizes{grid-template-columns:repeat(5,minmax(0,1fr))}
+.photo-slot-options button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:42px;padding:4px 2px;border:1px solid var(--line);border-radius:5px;color:var(--ink);background:var(--paper);font:11px/1.2 system-ui,sans-serif}
+.photo-slot-options.photo-slot-sizes button{min-height:34px;font-size:12px}
+.photo-slot-options button svg,.photo-slot-edit svg,.photo-slot-source-title+ .image-choice-row svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.photo-slot-options button.is-current{background:var(--accent,#806344);color:var(--on-accent,#fff);border-color:var(--accent,#806344)}
+.photo-slot-preview-label{font-size:11px;color:var(--ink-soft,var(--ink));margin-bottom:-5px}
+.photo-slot-dialog .note-slot-preview{border:1px solid var(--line);border-radius:5px;padding:6px;background:var(--paper);min-height:50px}
+.photo-slot-dialog .note-slot-preview .editor-image-block{margin:0}
+.photo-slot-dialog .note-slot-preview .photo-slot-placeholder,.photo-slot-dialog .note-slot-preview img{max-height:150px;pointer-events:none}
+.note-photo-slot{position:relative}
+.note-photo-slot .photo-slot-edit{display:none!important}
+#viewerNoteBody.note-body-editable .note-photo-slot .photo-slot-edit{position:absolute;top:3px;right:calc((100% - var(--slot-width,50%))/2 + 3px);display:grid!important;place-items:center;width:24px;height:24px;min-width:24px;min-height:24px;box-sizing:border-box;padding:2px;background:var(--paper-light,#f1ede4);color:var(--accent,#806344);border:1px solid var(--line,#b99a70);border-radius:5px;z-index:2;box-shadow:0 1px 3px #0002;cursor:pointer}
+#viewerNoteBody.note-body-editable .note-photo-slot[data-image-align="left"] .photo-slot-edit{right:calc(100% - var(--slot-width,50%) + 3px)}
+#viewerNoteBody.note-body-editable .note-photo-slot[data-image-align="right"] .photo-slot-edit{right:3px}
+#viewerNoteBody.note-body-editable .note-photo-slot[data-image-size="10"] .photo-slot-edit{top:-4px;transform:translateX(50%)}
+.photo-slot-edit svg{width:15px;height:15px}
+.photo-slot-source-title{font-size:12px;font-weight:600;text-align:center;padding:5px}
+
+/* Divisor configurável e campos sem acréscimo de altura de linha. */
+.divider-config{display:flex;flex-direction:column;gap:7px}
+.divider-types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.divider-types button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:42px;padding:5px 2px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink);font-size:10px}
+.divider-types button span{display:block;width:80%}
+.divider-palette{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.divider-palette button{min-width:0;aspect-ratio:1;display:grid;place-items:center;padding:3px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink)}
+.divider-palette button span{width:100%;height:100%;display:grid;place-items:center;border-radius:3px;border:1px solid var(--line);font-size:12px}
+.divider-config button.is-current{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink);background:var(--accent-soft)}
+.divider-preview{padding:7px;border:1px solid var(--line);border-radius:5px;background:var(--paper)}
+.note-divider-block[data-divider-color]:not([data-divider-color=""]) hr{opacity:1}
+#viewerNoteBody.note-body-editable .note-fill-field:not(.note-fill-multiline) .note-field-control{min-height:0;height:auto;line-height:inherit}
+#viewerNoteBody.note-body-editable .note-fill-field.note-fill-multiline .note-field-control{min-height:0}
+.note-field-preview .note-fill-field{box-shadow:0 0 0 1px var(--line)}
+/* Campo simples na mesma linha: largura acompanha os caracteres e não os botões. */
+.note-fill-field[data-field-align="inline"]:not(.note-fill-multiline){display:inline;vertical-align:baseline}
+.note-fill-field[data-field-align="inline"]:not(.note-fill-multiline) .note-field-value{display:inline}
+#viewerNoteBody.note-body-editable .note-fill-field[data-field-align="inline"]:not(.note-fill-multiline){display:inline-flex;vertical-align:baseline;max-width:100%;min-width:1ch;align-items:baseline}
+#viewerNoteBody.note-body-editable .note-fill-field[data-field-align="inline"]:not(.note-fill-multiline)::before{content:attr(data-field-measure);display:block;visibility:hidden;white-space:pre;min-width:1ch;max-width:100%;overflow:hidden;padding-inline-end:1px;font:inherit;line-height:inherit}
+#viewerNoteBody.note-body-editable .note-fill-field[data-field-align="inline"]:not(.note-fill-multiline) .note-field-control{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;line-height:inherit;letter-spacing:inherit}
+#viewerNoteBody.note-body-editable .note-fill-field[data-field-align="inline"]:not(.note-fill-multiline) .note-field-edit{position:absolute;right:0;top:-16px;margin:0;width:16px;height:16px;min-height:16px;padding:1px;z-index:2;visibility:hidden;pointer-events:none}
+#viewerNoteBody.note-body-editable .note-fill-field[data-field-align="inline"]:not(.note-fill-multiline):focus-within .note-field-edit,#viewerNoteBody.note-body-editable .note-fill-field[data-field-align="inline"]:not(.note-fill-multiline):hover .note-field-edit{visibility:visible;pointer-events:auto}
+#viewerNoteBody.note-body-editable .note-fill-field[data-field-align="inline"]:not(.note-fill-multiline) .note-field-edit svg{width:12px;height:12px}
+.sheet-fill-mode #viewerNoteBody .note-field-edit{display:none!important}
+/* A mesma barra compacta usada para imagens comuns e listas ilustradas. */
+#selectionFormatPanel[data-action="photo-slot-sources"]{width:max-content;min-width:0;height:32px;min-height:32px;max-height:32px;padding:0 3px;overflow:hidden;border-radius:5px;background:#302a24;color:#f5ecdf;border-color:#806344}
+#photoSlotCrop{z-index:10001;top:var(--grim-visible-top,0px);height:var(--grim-visible-height,100dvh);bottom:auto;box-sizing:border-box}
+#photoSlotCrop .illustrated-crop-card{max-height:100%;overflow:auto}
+#photoSlotCrop .illustrated-crop-preview{flex:none}
+.note-photo-slot img{object-fit:cover}
+#selectionFormatBar button.is-current{background:var(--accent);color:var(--on-accent,#fff);border-radius:4px}
+#editorFixedBar button[data-fixed-tool^="typing-"].is-current{background:var(--accent,#806344);color:var(--on-accent,#fff);box-shadow:inset 0 0 0 1px currentColor}
+#editorFixedBar button[data-fixed-tool^="typing-"].is-current svg{stroke:currentColor!important}
+/* Marcas de proteção são uma ajuda de edição, nunca parte da aparência da nota. */
+span[data-text-locked="true"][title="Trecho bloqueado"]{background:transparent!important;border-bottom:0!important}
+#viewerNoteBody.note-body-editable [data-text-locked="true"]{outline:1px dashed var(--accent,#806344);outline-offset:1px;box-shadow:inset 0 0 0 999px rgba(170,130,75,.10);cursor:pointer}
+#viewerNoteBody.note-body-editable [data-line-locked="true"]{min-height:1em;outline-offset:0}
+#editorFixedBar button[data-fixed-tool="lock-line"].is-current{background:var(--accent,#806344);color:var(--on-accent,#fff);box-shadow:inset 0 0 0 1px currentColor}
+#editorFixedBar button[data-fixed-tool="lock-line"].is-current svg{stroke:currentColor!important}
+#illustratedGroupTools button:disabled{opacity:.35;cursor:default}
+#editorEmojiDock #editorFixedBar{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:100%!important;flex:none!important}
+#editorEmojiDock #editorEmojiPanel{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:100%!important;max-height:none!important;z-index:auto!important;visibility:visible!important;opacity:1!important}

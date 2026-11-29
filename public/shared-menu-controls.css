@@ -1,0 +1,45 @@
+/* Shared options — same geometry and colors in notes, calendar and vínculos. */
+.grim-choice{min-width:0;width:100%;font:12px/1.2 system-ui,sans-serif;color:var(--ink,var(--tx));}
+.grim-choice [hidden],select[data-compact-choice][hidden]{display:none!important}
+.grim-choice-options{display:flex;flex-wrap:wrap;gap:3px}
+.grim-choice-option,.grim-choice-trigger{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:29px;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--paper-light,var(--surface));color:var(--ink,var(--tx));font:500 11px/1.2 system-ui,sans-serif;box-sizing:border-box;text-align:center}
+.grim-choice-inline .grim-choice-option{flex:1 1 auto}
+.grim-choice-option.is-current{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.grim-choice button:disabled{opacity:.45;cursor:not-allowed}
+.grim-choice svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.grim-choice-trigger{width:100%;justify-content:space-between;font-size:12px}
+.grim-choice-trigger span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grim-choice-dropdown .grim-choice-options{margin-top:3px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:150px;overflow:auto;overscroll-behavior:contain;padding:3px;border:1px solid var(--line);border-radius:4px;background:var(--paper,var(--surface))}
+.grim-choice-dropdown .grim-choice-option{font-weight:400;font-size:11px}
+#noteElementDialog .preset-answer-layout{grid-template-columns:minmax(0,1fr);gap:5px}
+#noteElementDialog .preset-answer-layout .grim-choice-inline .grim-choice-option{flex:1}
+#noteElementDialog [data-repeat-settings]{display:grid;grid-template-columns:minmax(72px,.6fr) minmax(0,1.4fr);gap:5px;align-items:end}
+#noteElementDialog [data-repeat-settings] .grim-choice-option{font-size:11px}
+#noteElementDialog .divider-types button{min-height:32px;height:32px;gap:3px;padding:3px 1px;font-size:10px;border-radius:4px}
+#noteElementDialog .divider-color-section>summary{position:relative;padding-right:34px}
+#noteElementDialog .divider-color-current{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:19px;height:12px;border:1px solid var(--line);border-radius:2px}
+#noteElementDialog .divider-color-section .format-color-grid{padding:5px;box-sizing:border-box}
+#noteElementDialog .divider-palette button{aspect-ratio:auto;display:block;height:19px;padding:1px;border-radius:3px}
+#noteElementDialog .divider-palette button span{border:0;border-radius:2px}
+#noteElementDialog .divider-color-none{padding:4px 5px 0}
+#noteElementDialog .divider-color-none button{width:100%;height:24px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);font:11px/1.2 system-ui,sans-serif}
+#noteElementDialog .divider-color-none button span{display:grid;place-items:center;height:100%}
+#noteElementDialog .divider-color-none button.is-current{background:var(--accent);color:var(--on-accent,#fff)}
+#noteElementDialog .divider-config .divider-preview{padding:4px}
+#noteElementDialog .divider-config .divider-default-toggle{margin:4px 0;min-height:22px}
+#noteElementDialog .note-element-card:has(.image-source-menu){max-width:250px}
+#noteElementDialog .image-source-menu .image-choice-row{flex-direction:column;align-items:stretch;gap:0}
+#noteElementDialog .image-source-menu .image-choice-row button{justify-content:flex-start;gap:7px;min-height:29px;height:29px;border:0;border-radius:4px;background:transparent;flex:0 0 29px;padding:4px 6px;font-size:12px}
+#noteElementDialog .image-source-menu .image-choice-row button:hover{background:var(--accent-soft)}
+#noteElementDialog .image-source-menu .element-matrix-link{margin-top:0;text-align:left;min-height:29px;border:0;background:transparent;border-top:1px solid var(--line);border-radius:0;padding:5px 6px}
+#noteElementDialog .note-element-card:has(.image-source-menu) .note-element-foot{display:none}
+#noteElementDialog .note-element-card:has(.image-source-menu) .note-element-body{padding:4px 6px}
+#noteElementDialog .chart-custom-row{display:flex;align-items:center;gap:5px;margin-top:4px}
+#noteElementDialog .chart-custom-row input{flex:1;width:0}
+#noteElementDialog .chart-custom-row button{width:auto;margin:0}
+#noteElementDialog .note-field-form .field-font-trigger{min-height:30px;padding:4px 6px;font-size:12px}
+#noteElementDialog .note-field-form .field-align-row button{height:27px;min-height:27px;padding:3px}
+#noteElementDialog .note-field-form .field-align-row svg{width:16px;height:16px}
+#noteElementDialog .note-field-form .format-color-none button{min-height:24px}
+#noteElementDialog .note-field-form .field-format-extra{padding:4px}
+@media(max-width:330px){#noteElementDialog [data-repeat-settings]{grid-template-columns:1fr}}
