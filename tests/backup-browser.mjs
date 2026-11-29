@@ -61,6 +61,32 @@ try{
   return result;
  });
  console.log("PASS: abertura offline, backup v6, integridade, exclusão de lixeiras e rascunho");
+ // Verify the archive shortcut through real UI interactions on narrow and standard mobile viewports.
+ await session(async page=>{
+  for(const width of [320,390]){
+   await page.setViewportSize({width,height:844});
+   await page.locator("#menuButton").click();
+   const archive=page.locator('.panel-bottom [data-action="Arquivados"]');
+   await archive.waitFor({state:"visible"});
+   const labels=await page.locator(".panel-bottom .bottom-action").evaluateAll(items=>items.map(x=>x.dataset.action));
+   assert.deepEqual(labels,["Lixeira","Arquivados","Backup","Configurações","Utilidades"]);
+   const bounds=await page.locator(".panel-bottom").evaluate(panel=>{const p=panel.getBoundingClientRect();return [...panel.querySelectorAll(".bottom-action")].map(b=>{const r=b.getBoundingClientRect();return r.left>=p.left-1&&r.right<=p.right+1&&r.height>=44})});
+   assert.ok(bounds.every(Boolean),"Atalhos devem caber no menu lateral");
+   await archive.click();
+   assert.equal(await page.locator("#sectionTitle").textContent(),"Arquivados");
+   assert.equal(await page.evaluate(()=>archivedMode),true);
+   assert.ok(await page.locator("#sidePanel").isHidden());
+   await page.locator("#menuButton").click();
+   await page.locator('.panel-bottom [data-action="Backup"]').click();
+   assert.ok(await page.locator("#backupSections").isVisible());
+   assert.equal(await page.locator('#backupSections [data-backup-action="archived"]').count(),0);
+   await page.locator('.panel-bottom [data-action="Lixeira"]').click();
+   assert.equal(await page.locator("#sectionTitle").textContent(),"Lixeira");
+   assert.equal(await page.evaluate(()=>archivedMode),false);
+   assert.ok(await page.locator("#backupSections").isHidden());
+  }
+ });
+ console.log("PASS: atalhos Arquivados, Lixeira e Backup no menu lateral (320/390 px)");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");

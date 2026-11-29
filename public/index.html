@@ -193,7 +193,6 @@ function applyAppAppearance(){
       <div class="folder-row"><span class="folder-name"><span class="folder-symbol">▱</span> Histórias</span><button class="folder-more" aria-label="Opções da pasta">⋮</button></div>
     </div>
     <div class="backup-sections hidden" id="backupSections">
-      <button type="button" class="backup-direct" data-backup-action="archived">Arquivados</button>
       <details class="backup-accordion">
         <summary>Backup Local</summary>
         <div class="backup-accordion-content">
@@ -226,6 +225,7 @@ function applyAppAppearance(){
     <input type="file" id="backupImportFile" accept=".json,application/json" hidden>
     <div class="panel-bottom">
       <button class="bottom-action" data-action="Lixeira"><span>♧</span><small>Lixeira</small></button>
+      <button type="button" class="bottom-action" data-action="Arquivados"><span class="bottom-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v12h14V8M9 12h6"/></svg></span><small>Arquivados</small></button>
       <button class="bottom-action" data-action="Backup"><span>☁</span><small>Backup</small></button>
       <button class="bottom-action" data-action="Configurações"><span>⚙</span><small>Config.</small></button>
       <button class="bottom-action" data-action="Utilidades"><span>▦</span><small>Utilidades</small></button>
