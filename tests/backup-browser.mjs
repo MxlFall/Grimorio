@@ -388,6 +388,47 @@ try{
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('grimorio-roulettes'))[0].name),'Roleta teste');
  });
  console.log("PASS: Roleta, chances exatas, animação, biblioteca e backup");
+ // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
+ await session(async page=>{
+  await page.evaluate(()=>{
+   window.GrimorioAndroidFiles={...window.GrimorioAndroidFiles,isAndroid:()=>true};
+   window.Capacitor={Plugins:{App:{addListener:(name,fn)=>{if(name==='backButton')window.auditBack=fn}}}};
+   installAndroidBack();setUtility('Backup');openMenu();
+  });
+  assert.equal(await page.locator('#scrim').isVisible(),true);
+  await page.evaluate(()=>auditBack());
+  assert.equal(await page.locator('#scrim').isVisible(),false);
+  assert.equal(await page.locator('#backupSections').isVisible(),true);
+  for(const area of ['Lixeira','Arquivados']){
+   await page.evaluate(area=>setUtility(area),area);
+   await page.locator('#selectionBar [data-trash-action="select"]').click();
+   assert.equal(await page.evaluate(()=>selectionMode),true);
+   await page.waitForTimeout(220);
+   await page.evaluate(()=>auditBack());
+   assert.equal(await page.evaluate(()=>selectionMode),false);
+   assert.equal(await page.evaluate(()=>activeUtility),area);
+  }
+ });
+ console.log("PASS: navegação Android, menu sobre backup e cancelamento de seleção");
+ // Import a full backup into an existing installation, preserving local wheels and deletion markers.
+ await session(async page=>{
+  const payload=await page.evaluate(async base=>{
+   const create=GrimorioRoulette.test.create;
+   const local={...create(),id:'audit-roulette-local',name:'Local',modified:30};
+   const removed={...create(),id:'audit-roulette-removed',name:'Apagada',modified:30,deleted:true};
+   const incoming={...create(),id:'audit-roulette-incoming',name:'Importada',modified:20,blocks:[{text:'A',color:'#123456',weight:1250},{text:'B',color:'#654321',weight:8750}]};
+   localStorage.setItem('grimorio-roulettes',JSON.stringify([local,removed]));
+   base.data.roulettes=[incoming,{...removed,modified:10,deleted:false}];base.integrity.digest=await backupDigest(base.data,base.media);return base;
+  },backups.complete);
+  await restore(page,payload,"Nota auditoria");
+  const rows=await page.evaluate(()=>JSON.parse(localStorage.getItem('grimorio-roulettes')));
+  assert.equal(rows.length,3);assert.equal(rows.find(w=>w.id==='audit-roulette-local').name,'Local');
+  assert.equal(rows.find(w=>w.id==='audit-roulette-removed').deleted,true);
+  assert.deepEqual(rows.find(w=>w.id==='audit-roulette-incoming').blocks,payload.data.roulettes[0].blocks);
+  const exported=await page.evaluate(async()=>{const b=await buildLocalBackup();await verifyBackupIntegrity(b);return b.data.roulettes});
+  assert.equal(exported.length,3);
+ });
+ console.log("PASS: importação real de backup com roletas, preservação local e exclusões");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");
