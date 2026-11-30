@@ -150,6 +150,42 @@ function applyAppAppearance(){
         <div class="content-toolbar"><div><h1 id="utilityHeading">Utilidades</h1><p class="subtle">Ferramentas do seu Grimório.</p></div></div>
         <div class="utility-grid" id="utilityGrid"></div>
       </section>
+      <section class="backup-sections backup-page hidden" id="backupSections"><header class="backup-page-head"><span class="backup-page-emblem" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14"/></svg></span><h1>Backup</h1><p>Crie cópias de segurança e recupere seus conteúdos com proteção de integridade.</p></header>
+      <details class="backup-accordion" open>
+        <summary>Backup local</summary>
+        <div class="backup-accordion-content">
+          <button type="button" data-backup-action="export">Exportar backup local</button>
+          <button type="button" data-backup-action="import">Importar arquivo do dispositivo</button>
+          <small>Inclui notas, imagens, formatações, pastas e histórico. A importação mescla os conteúdos, preservando os dados atuais. A lixeira permanece neste dispositivo.</small><small id="androidBackupFolder" hidden>Android: selecione ou crie a pasta Grimório dentro de Documents no armazenamento interno. Depois de autorizada, as cópias serão abertas e salvas nessa pasta.</small>
+        </div>
+      </details>
+      <details class="backup-accordion" id="driveBackupAccordion">
+        <summary>Google Drive</summary>
+        <div class="backup-accordion-content drive-backup-content">
+          <small>Cada envio cria um arquivo separado na pasta “Grimório” do seu Google Drive.</small>
+          <div id="driveAutoSettings" class="hidden">
+            <label for="driveAutoFrequency">Backup automático</label>
+            <select id="driveAutoFrequency"><option value="0">Desativado</option><option value="1">Diariamente</option><option value="3">A cada 3 dias</option><option value="7">Semanalmente</option></select>
+            <small>Envia quando o aplicativo está aberto e conectado à internet. Se estiver fechado, o envio pendente será realizado ao voltar.</small>
+            <p id="driveAutoStatus" class="drive-backup-status" aria-live="polite"></p>
+          </div>
+          <button type="button" data-drive-action="upload">Enviar backup agora</button>
+          <button type="button" data-drive-action="refresh">Atualizar lista de cópias</button>
+          <button type="button" id="driveImportExisting" class="hidden" data-drive-action="import-existing">Selecionar backup existente no Drive</button>
+          <div id="driveBackupList" class="drive-backup-list"><small>As cópias salvas aparecerão aqui.</small></div>
+          <p id="driveBackupStatus" class="drive-backup-status" aria-live="polite">Configure o acesso à conta Google na seção Login.</p>
+        </div>
+      </details>
+      <details class="backup-accordion" id="driveLoginAccordion">
+        <summary>Login</summary>
+        <div class="backup-accordion-content drive-backup-content">
+          <label for="driveClientId">ID do cliente OAuth</label>
+          <input id="driveClientId" type="text" autocomplete="off" spellcheck="false" placeholder="000000000000-....apps.googleusercontent.com">
+          <button type="button" data-drive-action="save-client">Salvar configuração</button>
+          <small id="driveAccountLabel"></small><div class="drive-connect-row"><button type="button" id="driveConnect" data-drive-action="connect">Conectar conta Google</button><button type="button" id="driveDisconnect" data-drive-action="disconnect" class="hidden">Desconectar / trocar conta</button></div>
+        </div>
+      </details>
+    </section>
       <section class="settings-screen hidden" id="settingsScreen">
         <div class="content-toolbar"><div><h1>Configurações</h1><p class="subtle">Personalize seu Grimório.</p></div></div>
         <div class="settings-groups">
@@ -190,42 +226,6 @@ function applyAppAppearance(){
       <div class="folder-row"><span class="folder-name"><span class="folder-symbol">▱</span> Projetos</span><button class="folder-more" aria-label="Opções da pasta">⋮</button></div>
       <div class="folder-row nested"><span class="folder-name"><span class="tree-elbow">└</span><span class="folder-symbol">▱</span> Personagens</span><button class="folder-more" aria-label="Opções da pasta">⋮</button></div>
       <div class="folder-row"><span class="folder-name"><span class="folder-symbol">▱</span> Histórias</span><button class="folder-more" aria-label="Opções da pasta">⋮</button></div>
-    </div>
-    <div class="backup-sections hidden" id="backupSections">
-      <details class="backup-accordion">
-        <summary>Backup Local</summary>
-        <div class="backup-accordion-content">
-          <button type="button" data-backup-action="export">Exportar · Guardar arquivo</button>
-          <button type="button" data-backup-action="import">Importar · Restaurar arquivo</button>
-          <small>Inclui notas, imagens, formatações, pastas e histórico de versões. A lixeira permanece apenas neste dispositivo.</small><small id="androidBackupFolder" hidden>Android: selecione ou crie a pasta Grimório dentro de Documents no armazenamento interno. Depois de autorizada, as cópias serão abertas e salvas nessa pasta.</small>
-        </div>
-      </details>
-      <details class="backup-accordion" id="driveBackupAccordion">
-        <summary>Google Drive</summary>
-        <div class="backup-accordion-content drive-backup-content">
-          <small>Cada envio cria um arquivo separado na pasta “Grimório” do seu Google Drive.</small>
-          <div id="driveAutoSettings" class="hidden">
-            <label for="driveAutoFrequency">Backup automático</label>
-            <select id="driveAutoFrequency"><option value="0">Desativado</option><option value="1">Diariamente</option><option value="3">A cada 3 dias</option><option value="7">Semanalmente</option></select>
-            <small>Envia quando o aplicativo está aberto e conectado à internet. Se estiver fechado, o envio pendente será realizado ao voltar.</small>
-            <p id="driveAutoStatus" class="drive-backup-status" aria-live="polite"></p>
-          </div>
-          <button type="button" data-drive-action="upload">Enviar backup agora</button>
-          <button type="button" data-drive-action="refresh">Atualizar lista de cópias</button>
-          <button type="button" id="driveImportExisting" class="hidden" data-drive-action="import-existing">Selecionar backup existente no Drive</button>
-          <div id="driveBackupList" class="drive-backup-list"><small>As cópias salvas aparecerão aqui.</small></div>
-          <p id="driveBackupStatus" class="drive-backup-status" aria-live="polite">Configure o acesso à conta Google na seção Login.</p>
-        </div>
-      </details>
-      <details class="backup-accordion" id="driveLoginAccordion">
-        <summary>Login</summary>
-        <div class="backup-accordion-content drive-backup-content">
-          <label for="driveClientId">ID do cliente OAuth</label>
-          <input id="driveClientId" type="text" autocomplete="off" spellcheck="false" placeholder="000000000000-....apps.googleusercontent.com">
-          <button type="button" data-drive-action="save-client">Salvar configuração</button>
-          <small id="driveAccountLabel"></small><div class="drive-connect-row"><button type="button" id="driveConnect" data-drive-action="connect">Conectar conta Google</button><button type="button" id="driveDisconnect" data-drive-action="disconnect" class="hidden">Desconectar / trocar conta</button></div>
-        </div>
-      </details>
     </div>
     <input type="file" id="backupImportFile" accept=".json,application/json" hidden>
     <div class="panel-bottom">

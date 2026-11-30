@@ -295,6 +295,33 @@ try{
   assert.equal(await page.evaluate(()=>defaultNoteSettings.font),'Roboto');
  });
  console.log("PASS: configurações, contraste, idiomas, fontes e atalhos");
+ // Interface: graphite persistence, note title contrast, selection and dedicated backup.
+ await session(async page=>{
+  await page.evaluate(()=>openSettings());
+  assert.equal(await page.locator('#optionsButton').isVisible(),false);
+  await page.locator('[data-settings-group="appearance"] .settings-group-toggle').click();
+  await page.locator('[data-appearance-expand="theme"]').click();
+  await page.locator('[data-setting-value="theme:graphite"]').click();
+  assert.equal(await page.evaluate(()=>appSettings.theme),'graphite');
+  await boot(page);
+  assert.equal(await page.evaluate(()=>appSettings.theme),'graphite');
+  await page.evaluate(()=>{createNewNote();document.querySelector('#noteEditTitle').value='Interface teste';writeEditorContent('<p>Teste</p>');noteEditDraft.defaultBackground='#aaaaaa';saveNoteEditing();const n=noteItems.find(n=>n.title==='Interface teste');n.pinned=true;n.favorite=true;persistAppData();openNoteViewer(n.id)});
+  const colors=await page.evaluate(()=>{const v=document.querySelector('#noteViewer'),s=getComputedStyle(v);return [s.getPropertyValue('--note-title-bg').trim(),s.getPropertyValue('--note-title-ink').trim(),getComputedStyle(document.querySelector('[data-viewer-action="favorite"] svg')).fill]});
+  assert.equal(colors[0],'#949494');assert.equal(colors[1],'#000000');assert.equal(colors[2],'rgb(255, 255, 255)');
+  await page.evaluate(()=>{closeNoteViewer();setUtility('Pergaminhos')});
+  await page.locator('#selectionBar [data-selection="select"]').click();
+  assert.equal(await page.locator('#selectionBar [data-selection="move"]').isDisabled(),true);
+  await page.locator('#selectionBar [data-selection="all"]').click();
+  assert.equal(await page.locator('#selectionBar [data-selection="move"]').isDisabled(),false);
+  await page.locator('#selectionBar [data-selection="cancel"]').click();
+  await page.evaluate(()=>setUtility('Backup'));
+  assert.equal(await page.locator('#backupSections').isVisible(),true);
+  assert.equal(await page.locator('#optionsButton').isVisible(),false);
+  assert.equal(await page.locator('#backupSections [data-backup-action="export"]').isVisible(),true);
+  await page.evaluate(()=>setUtility('Pergaminhos'));
+  assert.equal(await page.locator('#backupSections').isVisible(),false);
+ });
+ console.log("PASS: Grafite, título adaptável, seleção e tela de backup");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");
