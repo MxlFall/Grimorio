@@ -33,7 +33,7 @@ function saveAuto(){try{localStorage.setItem(AUTO_KEY,JSON.stringify(auto))}catc
 function markSuccess(message){if(!isAndroid()||!account)return;auto={...auto,last:Date.now(),accountId:account.id,message};saveAuto()}
 async function checkAutomatic(){
  if(!isAndroid()||!account||!auto.days||busy||document.hidden||document.body.classList.contains('grim-booting')||navigator.onLine===false||window.GrimorioStorageConflict||Date.now()<nextAttempt)return;
- if(typeof buildLocalBackup!=='function')return;
+ if(typeof buildLocalBackup!=='function'||window.GrimorioCanAutoBackup?.()===false)return;
  const last=auto.accountId===account.id?auto.last:0;if(last&&Date.now()-last<auto.days*DAY)return;
  nextAttempt=Date.now()+15*60*1000;
  await uploadBackup(true);

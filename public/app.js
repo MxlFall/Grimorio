@@ -267,6 +267,7 @@ async function buildLocalBackup(){
 }
 
 let localBackupBusy=false;
+window.GrimorioCanAutoBackup=()=>!localBackupBusy&&!backupMergeBusy&&!noteEditMode&&!document.getElementById('backupTransferOverlay')&&!document.getElementById('backupMergeOverlay')&&$('#modalBackdrop')?.classList.contains('hidden')&&!document.body.classList.contains('timeline-active')&&!document.body.classList.contains('vinculos-active');
 async function downloadLocalBackup(payload,suffix=''){
  const blob=new Blob([JSON.stringify(payload)],{type:'application/json;charset=utf-8'});
  if(blob.size>300*1024*1024)throw Error('O backup ultrapassa o limite de restauração de 300 MB.');

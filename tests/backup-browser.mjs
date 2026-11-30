@@ -80,6 +80,8 @@ try{
    await page.locator('.panel-bottom [data-action="Backup"]').click();
    assert.ok(await page.locator("#backupSections").isVisible());
    assert.equal(await page.locator('#backupSections [data-backup-action="archived"]').count(),0);
+   assert.ok(await page.locator("#sidePanel").isHidden());
+   await page.locator("#menuButton").click();
    await page.locator('.panel-bottom [data-action="Lixeira"]').click();
    assert.equal(await page.locator("#sectionTitle").textContent(),"Lixeira");
    assert.equal(await page.evaluate(()=>archivedMode),false);
@@ -322,6 +324,25 @@ try{
   assert.equal(await page.locator('#backupSections').isVisible(),false);
  });
  console.log("PASS: Grafite, título adaptável, seleção e tela de backup");
+ // Bounded image preload and picker: original bytes, order and crop identity.
+ await session(async page=>{
+  const fixture=await page.evaluate(async()=>{
+   const media=GrimorioMedia,c=document.createElement('canvas');c.width=16;c.height=16;const ctx=c.getContext('2d'),sources=[];
+   for(let i=0;i<19;i++){ctx.fillStyle='rgb('+i+',40,90)';ctx.fillRect(0,0,16,16);const src=c.toDataURL('image/png');const file=new File([Uint8Array.from(atob(src.split(',')[1]),v=>v.charCodeAt(0))],'Imagem '+i+'.png',{type:'image/png'});await media.addLibrary(file);sources.push(src)}
+   const note={id:'perf-media-note',title:'Imagens',contentHtml:'<p>Teste</p>'+sources.map(src=>'<img src="'+src+'">').join(''),created:1,modified:1,photos:[]};
+   const crop=media.cropView(sources[0],[0,0,8,8,16,16]);note.photos.push(crop);
+   const packed=media.pack([note]);localStorage.setItem('grimorio-notes',JSON.stringify(packed));return {sources,packed,crop:media.describe(crop).crop};
+  });
+  await boot(page);
+  const result=await page.evaluate(async()=>{
+   const n=noteItems.find(n=>n.id==='perf-media-note'),m=GrimorioMedia,images=await PergaminhosGetGalleryImages(),doc=new DOMParser().parseFromString(n.contentHtml,'text/html');
+   return {sources:[...doc.querySelectorAll('img')].map(x=>x.src),crop:m.describe(n.photos[0]).crop,ids:new Set(images.map(x=>x.id)).size,packed:m.pack([n])[0].photos[0],missing:m.missingReport().length};
+  });
+  assert.deepEqual(result.sources,fixture.sources);assert.deepEqual(result.crop,fixture.crop);assert.equal(result.ids,19);assert.equal(result.packed,fixture.packed[0].photos[0]);assert.equal(result.missing,0);
+  await page.evaluate(()=>createNewNote());
+  assert.equal(await page.evaluate(()=>GrimorioCanAutoBackup()),false);
+ });
+ console.log("PASS: carregamento em lotes, imagens originais, recortes e proteção durante edição");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");

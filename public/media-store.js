@@ -49,7 +49,13 @@ function storedRefs(){const ids=new Set();for(const k of [...keys,draftKey]){con
 function validateStoredCollections(){const rawLog=localStorage.getItem('grimorio-deletion-log');if(rawLog!==null){let log;try{log=JSON.parse(rawLog)}catch(_){throw Error('Registro de exclusões inválido.')}if(!log||typeof log!=='object'||Array.isArray(log))throw Error('Registro de exclusões inválido.')}for(const key of keys){const raw=localStorage.getItem(key);if(raw===null)continue;let value;try{value=JSON.parse(raw)}catch(e){throw Error('Dados locais inválidos: '+key)}if(key==='grimorio-vinculos-data'){if(!value||!Array.isArray(value.trees)||value.trashTrees!==undefined&&!Array.isArray(value.trashTrees))throw Error('Dados locais inválidos: '+key)}else if(!Array.isArray(value)||value.some(v=>!v||typeof v!=='object'||Array.isArray(v)))throw Error('Dados locais inválidos: '+key)}}
 async function preload(){
  validateStoredCollections();const ids=storedRefs();if(!ids.size)return;
- for(const id of ids){const row=await transaction('readonly',s=>s.get(id));if(row?.blob)remember(row,await dataUrl(row.blob))}
+ const wanted=[...ids];for(let start=0;start<wanted.length;start+=8){
+  const batch=wanted.slice(start,start+8),requests=[];
+  await transaction('readonly',s=>{for(const id of batch)requests.push(s.get(id))});
+  for(const request of requests){const row=request.result;if(row?.blob)remember(row,await dataUrl(row.blob))}
+  // Release references to the batch and allow the WebView to process pending UI work.
+  if(start+8<wanted.length)await new Promise(resolve=>setTimeout(resolve,0));
+ }
  missingOriginals.clear();for(const id of ids)if(!originals.has(id))missingOriginals.add(id);for(const key of [...keys,draftKey]){const raw=localStorage.getItem(key)||'';for(const m of raw.matchAll(refPattern)){if(!m[2])continue;const rect=m[2].split(',').map(Number);if(rect.length!==6||rect.some(n=>!Number.isFinite(n))||rect.slice(2).some(n=>n<=0))throw Error('Enquadramento de imagem inválido em '+key)}}
 }
 function missingReport(){const current=storedRefs();return [...missingOriginals].filter(id=>current.has(id)&&!originals.has(id)).map(id=>({id,locations:referenceLocations(id)}))}
