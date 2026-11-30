@@ -157,6 +157,7 @@ function applyAppAppearance(){
         <div class="backup-accordion-content">
           <button type="button" data-backup-action="export">Exportar backup local</button>
           <button type="button" data-backup-action="import">Importar / gerenciar backups locais</button><div id="localBackupList" class="drive-backup-list hidden" aria-live="polite"></div>
+          <button type="button" data-backup-action="import-other">Importar de outro local</button><small>Selecione um arquivo JSON em outra pasta do dispositivo ou em um provedor de arquivos, como o Google Drive.</small>
           <small>Inclui notas, imagens, formatações, pastas e histórico. A importação mescla os conteúdos, preservando os dados atuais. A lixeira permanece neste dispositivo.</small><small id="androidBackupFolder" hidden>Android: selecione ou crie a pasta Grimório dentro de Documents no armazenamento interno. Depois de autorizada, as cópias serão abertas e salvas nessa pasta.</small>
         </div>
       </details>
@@ -172,7 +173,6 @@ function applyAppAppearance(){
           </div>
           <button type="button" data-drive-action="upload">Enviar backup agora</button>
           <button type="button" data-drive-action="refresh">Atualizar lista de cópias</button>
-          <button type="button" id="driveImportExisting" class="hidden" data-drive-action="import-existing">Selecionar backup existente no Drive</button>
           <div id="driveBackupList" class="drive-backup-list"><small>As cópias salvas aparecerão aqui.</small></div>
           <p id="driveBackupStatus" class="drive-backup-status" aria-live="polite">Configure o acesso à conta Google na seção Login.</p>
         </div>
