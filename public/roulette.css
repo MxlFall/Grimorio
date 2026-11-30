@@ -35,3 +35,24 @@ body.roulette-active #utilityHeading{display:none}
 .roulette-tile svg{aspect-ratio:1}
 .roulette-tile span{font-size:10px;line-height:1.2;overflow-wrap:anywhere;text-align:center}
 @media(max-width:350px){.roulette-game,.roulette-editor,.roulette-library{padding:10px}.roulette-field{grid-template-columns:32px minmax(0,1fr) 65px 30px}}
+
+.roulette-game{gap:10px;padding:12px 16px}
+.roulette-result{min-height:44px;padding:5px 10px;border:0;background:transparent}
+.roulette-result strong{font-size:23px}
+.roulette-stage{width:min(100%,420px,48dvh)}
+.roulette-game-name{font-size:14px}
+.roulette-game-tools{display:flex;justify-content:center;align-items:center;gap:22px;padding:6px}
+body .roulette-game-tools .roulette-icon{display:grid;place-items:center;width:42px;height:42px;min-height:42px;padding:9px;border:1px solid var(--line);border-radius:50%;background:var(--paper-light);color:var(--ink)}
+body .roulette-game-tools .roulette-icon[data-r-action="spin"]{width:54px;height:54px;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.roulette-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.roulette-editor{padding:12px;gap:9px}
+.roulette-editor h2,.roulette-library h2{font-size:17px}
+.roulette-editor input,.roulette-editor button{font-size:13px;min-height:36px}
+.roulette-field-head{display:grid;grid-template-columns:36px minmax(0,1fr) 76px 32px;gap:5px;font-size:11px;color:var(--muted)}
+.roulette-field button{min-height:36px}
+.roulette-fields{gap:5px}
+.roulette-total{padding:6px;font-size:13px}
+.roulette-library .roulette-tile.selected{border-color:var(--accent);background:var(--accent-soft)}
+.roulette-library-actions{border-top:1px solid var(--line);padding:8px;text-align:center}
+.roulette-library-actions strong{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:350px){.roulette-field-head{grid-template-columns:32px minmax(0,1fr) 65px 30px}}

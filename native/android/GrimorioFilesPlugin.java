@@ -12,6 +12,7 @@ import android.provider.DocumentsContract;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -137,6 +138,37 @@ public class GrimorioFilesPlugin extends Plugin {
         }
         files.sort((a,b) -> { int order=Long.compare(b.modified,a.modified); return order!=0?order:a.name.compareToIgnoreCase(b.name); });
         return files;
+    }
+    private Backup listedBackup(Uri folder, String id) throws IOException {
+        for (Backup file : backups(folder)) if (file.id.equals(id)) return file;
+        throw new IOException("O arquivo não está na pasta de backups autorizada.");
+    }
+    @PluginMethod
+    public synchronized void listBackups(PluginCall call) {
+        if(!available(call))return;
+        try {
+            JSArray rows=new JSArray();
+            for(Backup file:backups(requireFolder())) {
+                JSObject row=new JSObject();row.put("id",file.id);row.put("name",file.name);row.put("size",file.size);row.put("modified",file.modified);rows.put(row);
+            }
+            JSObject result=new JSObject();result.put("files",rows);call.resolve(result);
+        }catch(Exception e){reject(call,e);}
+    }
+    @PluginMethod
+    public synchronized void readBackup(PluginCall call) {
+        if(!available(call))return;
+        try {Uri folder=requireFolder();openBackup(call,folder,listedBackup(folder,call.getString("id")));}
+        catch(Exception e){reject(call,e);}
+    }
+    @PluginMethod
+    public synchronized void deleteBackup(PluginCall call) {
+        if(!available(call))return;
+        try {
+            Uri folder=requireFolder();Backup file=listedBackup(folder,call.getString("id"));
+            if(!file.name.equals(call.getString("name"))||!String.valueOf(file.modified).equals(call.getString("modified"))||!String.valueOf(file.size).equals(call.getString("size")))throw new IOException("O arquivo mudou. Atualize a lista antes de apagar.");
+            if(!DocumentsContract.deleteDocument(resolver(),DocumentsContract.buildDocumentUriUsingTree(folder,file.id)))throw new IOException("Não foi possível apagar o arquivo.");
+            call.resolve();
+        }catch(Exception e){reject(call,e);}
     }
     @PluginMethod
     public synchronized void chooseBackup(PluginCall call) {

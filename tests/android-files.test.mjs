@@ -12,6 +12,9 @@ function fixture(options={}){
   async writeNext({data}){chunks.push(Buffer.from(data,"base64"));if(options.fail)throw Error("Falha simulada")},
   async finishWrite(){calls.push("finish");return {path:"Documents/Grimório/Exportações/teste.pdf"}},
   async cancel({session}){calls.push(["cancel",session])},
+  async listBackups(){return {files:[{id:"test",name:"teste.json",size:incoming.length,modified:123}]}},
+  async readBackup({id}){calls.push(["read",id]);return {session:"read",name:"teste.json",size:incoming.length}},
+  async deleteBackup(data){calls.push(["delete",data])},
   async chooseBackup(){calls.push("local");return {session:"read",name:"teste.json",size:incoming.length}},
   async chooseOnlineBackup(){calls.push("online");return {session:"read",name:"teste.json",size:incoming.length}},
   async readNext(){if(cursor++)return {done:true};return {done:false,data:incoming.toString("base64")}}
@@ -73,3 +76,5 @@ test("backup automático desativado ou ainda não vencido não envia",async()=>{
 test("conta diferente e falha no envio não confirmam backup",async()=>{
  for(const options of [{wrongAccount:true},{failUpload:true}]){const f=driveFixture(options);await f.run();assert.equal(JSON.parse(f.storage.get("grimorio-drive-auto-v1")).last,0);if(options.wrongAccount)assert.ok(!f.requests.some(x=>x.url.includes("/upload/")))}
 });
+
+test("lista local, leitura por identidade e exclusão específica",async()=>{const f=fixture();const [file]=await f.api.listBackups();assert.equal(file.name,"teste.json");const data=await f.api.readBackup(file.id);assert.deepEqual(Buffer.from(await data.arrayBuffer()),f.incoming);await f.api.deleteBackup(file);const call=f.calls.find(x=>Array.isArray(x)&&x[0]==="delete");assert.equal(call[1].id,"test");assert.equal(call[1].modified,"123");assert.equal(call[1].size,String(f.incoming.length))});

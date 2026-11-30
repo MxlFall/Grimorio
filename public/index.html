@@ -156,7 +156,7 @@ function applyAppAppearance(){
         <summary>Backup local</summary>
         <div class="backup-accordion-content">
           <button type="button" data-backup-action="export">Exportar backup local</button>
-          <button type="button" data-backup-action="import">Importar arquivo do dispositivo</button>
+          <button type="button" data-backup-action="import">Importar / gerenciar backups locais</button><div id="localBackupList" class="drive-backup-list hidden" aria-live="polite"></div>
           <small>Inclui notas, imagens, formatações, pastas e histórico. A importação mescla os conteúdos, preservando os dados atuais. A lixeira permanece neste dispositivo.</small><small id="androidBackupFolder" hidden>Android: selecione ou crie a pasta Grimório dentro de Documents no armazenamento interno. Depois de autorizada, as cópias serão abertas e salvas nessa pasta.</small>
         </div>
       </details>
@@ -166,7 +166,7 @@ function applyAppAppearance(){
           <small>Cada envio cria um arquivo separado na pasta “Grimório” do seu Google Drive.</small>
           <div id="driveAutoSettings" class="hidden">
             <label for="driveAutoFrequency">Backup automático</label>
-            <select id="driveAutoFrequency"><option value="0">Desativado</option><option value="1">Diariamente</option><option value="3">A cada 3 dias</option><option value="7">Semanalmente</option></select>
+            <select id="driveAutoFrequency" hidden aria-hidden="true" tabindex="-1"><option value="0">Desativado</option><option value="1">Diariamente</option><option value="3">A cada 3 dias</option><option value="7">Semanalmente</option></select><div id="driveAutoChoices" class="backup-frequency" role="group" aria-label="Frequência do backup automático"><button type="button" data-auto-days="0">Desativado</button><button type="button" data-auto-days="1">Diariamente</button><button type="button" data-auto-days="3">A cada 3 dias</button><button type="button" data-auto-days="7">Semanalmente</button></div>
             <small>Envia quando o aplicativo está aberto e conectado à internet. Se estiver fechado, o envio pendente será realizado ao voltar.</small>
             <p id="driveAutoStatus" class="drive-backup-status" aria-live="polite"></p>
           </div>

@@ -18,7 +18,7 @@ const status=(message,error=false)=>{const el=$('driveBackupStatus');if(el){el.t
 const clientInput=()=> $('driveClientId');
 function deviceId(){let id=localStorage.getItem(DEVICE_KEY);if(!id){id='device-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));localStorage.setItem(DEVICE_KEY,id)}return id}
 function clientId(){return (clientInput()?.value||localStorage.getItem(CLIENT_KEY)||'').trim()}
-function setBusy(value){busy=value;document.querySelectorAll('[data-drive-action],[data-drive-restore],[data-drive-delete],#driveAutoFrequency').forEach(b=>b.disabled=value)}
+function setBusy(value){busy=value;document.querySelectorAll('[data-drive-action],[data-drive-restore],[data-drive-delete],#driveAutoFrequency,[data-auto-days]').forEach(b=>b.disabled=value)}
 function renderConnection(){
  if(!isAndroid())return;
  $('driveConnect')?.classList.toggle('hidden',!!account);$('driveDisconnect')?.classList.toggle('hidden',!account);
@@ -26,7 +26,7 @@ function renderConnection(){
  renderAuto();
 }
 function renderAuto(){
- const select=$('driveAutoFrequency'),label=$('driveAutoStatus');if(select)select.value=String(auto.days);
+ const select=$('driveAutoFrequency'),label=$('driveAutoStatus');if(select)select.value=String(auto.days);document.querySelectorAll('[data-auto-days]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.autoDays)===auto.days)));
  if(label){const last=account&&auto.accountId===account.id&&auto.last?'Última cópia: '+new Date(auto.last).toLocaleString('pt-BR')+'. ':'Nenhuma cópia confirmada nesta conta. ';label.textContent=(auto.days?'Automático: a cada '+auto.days+' dia(s). ':'Automático desativado. ')+last+(auto.message||'')}
 }
 function saveAuto(){try{localStorage.setItem(AUTO_KEY,JSON.stringify(auto))}catch(e){console.warn('Não foi possível guardar a programação do backup',e)}renderAuto()}
@@ -82,6 +82,7 @@ if(isAndroid()){
  $('driveImportExisting')?.classList.remove('hidden');
  renderConnection();status(account?'Conta lembrada. Envie ou consulte os backups sem selecionar novamente a conta.':'Conecte a conta Google para listar as cópias autorizadas ou selecione um backup existente pelo Drive.');
  $('driveAutoSettings')?.classList.remove('hidden');
+ $('driveAutoChoices')?.addEventListener('click',e=>{const b=e.target.closest('[data-auto-days]');if(!b||b.disabled||busy)return;const select=$('driveAutoFrequency');select.value=b.dataset.autoDays;select.dispatchEvent(new Event('change'))});
  $('driveAutoFrequency')?.addEventListener('change',e=>{const days=Number(e.target.value);if(![0,1,3,7].includes(days))return;auto.days=days;auto.message='';nextAttempt=0;saveAuto();if(days)checkAutomatic()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAutomatic()});window.addEventListener('online',checkAutomatic);window.addEventListener('focus',checkAutomatic);setInterval(checkAutomatic,60000);setTimeout(checkAutomatic,1500);
 }else status(localStorage.getItem(CLIENT_KEY)?'ID do cliente salvo. Conecte a conta Google para começar.':'Configure o ID OAuth para habilitar a conexão.');

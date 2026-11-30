@@ -150,3 +150,31 @@ body .backup-progress-card p{color:var(--muted);line-height:1.5;margin:0}
 body .backup-progress-spinner{display:inline-block;width:42px;height:42px;border:3px solid var(--line);border-top-color:var(--accent-ink);border-radius:50%;animation:backup-progress-spin 1s linear infinite}
 @keyframes backup-progress-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){body .backup-progress-spinner{animation:none}}
+
+/* Compactação de Pergaminhos e controles de backup. */
+body .app-shell>.main-content{min-height:0;box-sizing:border-box}
+body .notes-screen:not(:has(#noteViewer:not(.hidden))){min-height:0}
+body .main-content:has(.notes-screen:not(.hidden)):not(:has(#noteViewer:not(.hidden))){padding-bottom:12px}
+body #sectionTitle:has(.folder-breadcrumb-part){font-size:15px;line-height:1.3;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+body #sectionTitle .folder-breadcrumb-part{font-size:15px!important;gap:3px;white-space:normal;min-width:0;flex:0 1 auto}
+body #sectionTitle .folder-breadcrumb-part svg{width:13px;height:13px}
+body #sectionTitle .folder-breadcrumb-part+.folder-breadcrumb-part{margin-left:0}
+body .folder-row:not(.nested) .folder-counts{border-left:1px solid var(--chrome-focus,#bba88e);padding-left:8px;margin-left:auto}
+body #noteViewer .note-viewer-bar .viewer-icon{width:32px!important;height:34px!important;min-width:0!important;padding:6px!important}
+body #noteViewer .note-viewer-bar .viewer-icon svg{width:18px!important;height:18px!important;transform:none}
+body #noteViewer .viewer-center-tools{display:flex!important;gap:2px!important;justify-content:center!important}
+body #noteViewer .viewer-center-tools .viewer-icon{flex:0 1 32px!important}
+body #noteViewer .viewer-title-row :is(.viewer-title-style,.viewer-title-tags) svg{width:15px!important;height:15px!important}
+body #noteViewer .viewer-title-row h1,body #noteEditTitle.viewer-note-title-input{font-size:17px!important}
+body #selectionBar[data-trash="true"] .selection-symbol{font-size:19px}
+body .backup-page .drive-backup-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px}
+body .backup-page .drive-backup-info{min-width:0;overflow-wrap:anywhere}
+body .backup-page .drive-backup-actions{display:flex;gap:5px;align-items:center}
+body .backup-page .drive-backup-actions button:not(.hidden){height:36px;min-height:36px;padding:5px 8px;font-size:12px;display:grid;place-items:center}
+body .backup-page .drive-backup-actions .drive-backup-delete:not(.hidden){width:36px;min-width:36px;padding:0}
+body .backup-page .drive-backup-delete svg{width:17px;height:17px}
+body .backup-page #driveAutoFrequency[hidden]{display:none!important}
+body .backup-frequency{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body .backup-page .backup-frequency button:not(.hidden){font-size:13px;min-height:38px;padding:5px}
+body .backup-page .backup-frequency button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-ink);font-weight:600}
+body #localBackupList:not(.hidden){display:grid;gap:7px}

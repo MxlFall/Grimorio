@@ -311,7 +311,9 @@ try{
   const colors=await page.evaluate(()=>{const v=document.querySelector('#noteViewer'),s=getComputedStyle(v);return [s.getPropertyValue('--note-title-bg').trim(),s.getPropertyValue('--note-title-ink').trim(),getComputedStyle(document.querySelector('[data-viewer-action="favorite"] svg')).fill]});
   assert.equal(colors[0],'#949494');assert.equal(colors[1],'#000000');assert.equal(colors[2],'rgb(255, 255, 255)');
   await page.evaluate(()=>{closeNoteViewer();setUtility('Pergaminhos')});
-  await page.locator('#selectionBar [data-selection="select"]').click();
+  assert.equal(await page.locator('#selectionBar').isVisible(),false);
+  await page.locator('#optionsButton').click();
+  await page.locator('#optionsPopover [data-action="select"]').click();
   assert.equal(await page.locator('#selectionBar [data-selection="move"]').isDisabled(),true);
   await page.locator('#selectionBar [data-selection="all"]').click();
   assert.equal(await page.locator('#selectionBar [data-selection="move"]').isDisabled(),false);
@@ -364,6 +366,7 @@ try{
   await page.locator('[data-roulette-menu="library"]').click();
   assert.equal(await page.locator('.roulette-tile').count(),1);
   await page.locator('.roulette-tile').click();
+  await page.locator('[data-r-action="use"]').click();
   const backup=await page.evaluate(async()=>{const b=await buildLocalBackup();await verifyBackupIntegrity(b);const rows=b.data.roulettes;const merged=GrimorioRoulette.merge([{...rows[0],modified:rows[0].modified+1,deleted:true}],rows);return {rows,deleted:merged[0].deleted}});
   assert.equal(backup.rows[0].name,'Roleta teste');assert.deepEqual(backup.rows[0].blocks.map(b=>b.weight),[2000,8000]);assert.equal(backup.deleted,true);
   await boot(page);
