@@ -178,3 +178,15 @@ body .backup-frequency{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)
 body .backup-page .backup-frequency button:not(.hidden){font-size:13px;min-height:38px;padding:5px}
 body .backup-page .backup-frequency button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-ink);font-weight:600}
 body #localBackupList:not(.hidden){display:grid;gap:7px}
+
+/* Compact recovery lists: the header already names the current area. */
+#notesScreen.recovery-list-screen .content-toolbar{display:none!important}
+#notesScreen.recovery-list-screen #emptyState:not(.hidden){position:static;inset:auto;min-height:0;margin:36px auto 0;padding:12px 16px;max-width:320px;gap:5px;line-height:1.45}
+#notesScreen.recovery-list-screen #emptyState .empty-mark{width:42px;height:42px;flex:none;margin:0 0 6px;border-radius:12px}
+#notesScreen.recovery-list-screen #emptyState .empty-mark svg{width:25px;height:25px}
+#notesScreen.recovery-list-screen #emptyState .empty-title{font-size:15px;margin:0}
+#notesScreen.recovery-list-screen #emptyState .empty-description{font-size:12px;margin:0;max-width:260px}
+/* Default graphite note paper is independent from the dark application chrome. */
+body.theme-graphite #noteViewer.graphite-default-note .note-viewer-content{--ink:#171719;--ink-soft:#28292b;--muted:#292a2c;--paper:#8c8d90;--paper-light:#a0a1a4;--paper-deep:#797a7d;--line:#55565a;color:var(--ink)}
+body.theme-graphite #noteViewer.graphite-default-note #viewerNoteBody{color:var(--ink)}
+body.theme-graphite #noteViewer.graphite-default-note #viewerNoteBody .cbx{border-color:currentColor;color:var(--ink)}

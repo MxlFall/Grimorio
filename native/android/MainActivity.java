@@ -1,6 +1,8 @@
 package com.mxlfall.grimorio;
 
 import android.os.Bundle;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
@@ -22,5 +24,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GrimorioFilesPlugin.class);
         registerPlugin(GrimorioDrivePlugin.class);
         super.onCreate(savedInstanceState);
+        // Avoid a pure white WebView surface while Android recreates the activity.
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setBackgroundColor(Color.parseColor(night ? "#292b2e" : "#f2ede4"));
+        }
     }
 }
