@@ -343,6 +343,33 @@ try{
   assert.equal(await page.evaluate(()=>GrimorioCanAutoBackup()),false);
  });
  console.log("PASS: carregamento em lotes, imagens originais, recortes e proteção durante edição");
+ // Roulette: exhaustive probability intervals and persistence through backup.
+ await session(async page=>{
+  const counts=await page.evaluate(()=>{const api=GrimorioRoulette.test,blocks=[{weight:1234},{weight:1},{weight:8765}],counts=[0,0,0];for(let i=0;i<10000;i++)counts[api.select(blocks,i).index]++;return {counts,units:[api.units('12,34'),api.units('0.01'),api.units('1.001')]};});
+  assert.deepEqual(counts,{counts:[1234,1,8765],units:[1234,1,null]});
+  await page.evaluate(()=>{setUtility('Utilidades');renderUtilities()});
+  await page.locator('#utilityGrid .utility-tile').filter({hasText:'Roleta'}).click();
+  await page.locator('[data-r-action="edit"]').click();
+  await page.locator('[data-r-name]').fill('Roleta teste');
+  await page.locator('[data-r-text="0"]').fill('A');
+  await page.locator('[data-r-text="1"]').fill('B');
+  await page.locator('[data-r-weight="0"]').fill('20');
+  assert.equal(await page.locator('[data-r-action="save"]').isDisabled(),true);
+  await page.locator('[data-r-weight="1"]').fill('80');
+  await page.locator('[data-r-action="save"]').click();
+  await page.locator('[data-r-action="spin"]').click();
+  assert.equal(await page.locator('[data-r-action="spin"]').isDisabled(),true);
+  await page.waitForFunction(()=>['A','B'].includes(document.querySelector('.roulette-result strong')?.textContent));
+  await page.locator('#optionsButton').click();
+  await page.locator('[data-roulette-menu="library"]').click();
+  assert.equal(await page.locator('.roulette-tile').count(),1);
+  await page.locator('.roulette-tile').click();
+  const backup=await page.evaluate(async()=>{const b=await buildLocalBackup();await verifyBackupIntegrity(b);const rows=b.data.roulettes;const merged=GrimorioRoulette.merge([{...rows[0],modified:rows[0].modified+1,deleted:true}],rows);return {rows,deleted:merged[0].deleted}});
+  assert.equal(backup.rows[0].name,'Roleta teste');assert.deepEqual(backup.rows[0].blocks.map(b=>b.weight),[2000,8000]);assert.equal(backup.deleted,true);
+  await boot(page);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('grimorio-roulettes'))[0].name),'Roleta teste');
+ });
+ console.log("PASS: Roleta, chances exatas, animação, biblioteca e backup");
  for(const [name,payload] of [["v5",backups.old],["v6",backups.complete],["v6 com original ausente",backups.missing]]){
   await session(async page=>{
    await restore(page,payload,"Nota auditoria");

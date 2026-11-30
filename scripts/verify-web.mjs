@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 const required = [
   "index.html", "app.js", "media-store.js", "note-export.js",
   "drive-backup.js", "gallery-app.js", "chronology.js",
-  "calculator.js", "vinculos-app.js", "styles.css", "vinculos.css",
+  "calculator.js", "roulette.js", "roulette.css", "vinculos-app.js", "styles.css", "vinculos.css",
   "gallery.css", "utility-ui.css", "sheet-fill.css", "interface-review.css",
   "compact-note-menus.css", "shared-menu-controls.css", "webchart-layout.css",
   "chronology.css", "chronology-editor.css", "chronology-library.css",
