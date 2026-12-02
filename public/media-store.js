@@ -27,7 +27,36 @@ async function register(src,name='Imagem',library=false){
  let width=0,height=0;try{const im=await createImageBitmap(blob);width=im.width;height=im.height;im.close()}catch(e){}
  const record={id,name,blob,width,height,size:blob.size,createdAt:Date.now(),modifiedAt:Date.now(),tags:[],assetOnly:!library};await transaction('readwrite',s=>s.put(record));return remember(record,src)
 }
-async function addLibrary(file){const original=await dataUrl(file),image=new Image();image.src=original;try{await image.decode()}catch(_){throw Error('Arquivo de imagem inválido ou não compatível.')}const src=await register(original,String(file.name||'Imagem').replace(/\.[^.]+$/,'')||'Imagem',true),id=describe(src).id;let row=await transaction('readonly',s=>s.get(id));if(!row?.blob)throw Error('Imagem original indisponível.');if(row.assetOnly||row.deletedAt){row={...row,assetOnly:false,modifiedAt:Date.now()};delete row.deletedAt;await transaction('readwrite',s=>s.put(row));remember(row,src)}return id}
+const QUALITY_KEY='grimorio-image-quality-v1';
+function qualityMode(){const value=localStorage.getItem(QUALITY_KEY);return ['original','balanced','economic'].includes(value)?value:'original'}
+function setQualityMode(value){if(!['original','balanced','economic'].includes(value))throw Error('Qualidade inválida');localStorage.setItem(QUALITY_KEY,value)}
+async function optimizedBlob(blob,mode){
+ if(mode==='original'||!['image/jpeg','image/png'].includes(blob.type))return blob;
+ if(blob.type==='image/png'){const data=new DataView(await blob.arrayBuffer());for(let pos=8;pos+12<=data.byteLength;){const len=data.getUint32(pos),type=data.getUint32(pos+4);if(type===0x6163544c)return blob;if(type===0x49444154)break;if(len>data.byteLength-pos-12)return blob;pos+=len+12}}
+ let bitmap;try{bitmap=await createImageBitmap(blob);const limit=mode==='economic'?1280:2560,scale=Math.min(1,limit/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);const result=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',mode==='economic'?.78:.88));return result?.type==='image/webp'&&result.size<blob.size?result:blob}catch(_){return blob}finally{bitmap?.close()}
+}
+async function registerImport(src,name='Imagem',library=false){
+ if(describe(src).id||qualityMode()==='original')return register(src,name,library);
+ const blob=toBlob(src),optimized=await optimizedBlob(blob,qualityMode());
+ return register(optimized===blob?src:await dataUrl(optimized),name,library)
+}
+async function storageReport(){
+ const refs=storedRefs(),rows=[];let bytes=0,backupBytes=0,trashBytes=0,unlinkedBytes=0;
+ await transaction('readonly',s=>{const req=s.openCursor();req.onsuccess=()=>{const cursor=req.result;if(!cursor)return;const r=cursor.value;if(r.blob){const size=r.blob.size,linked=refs.has(String(r.id));bytes+=size;if(r.deletedAt)trashBytes+=size;if(!linked)unlinkedBytes+=size;if(linked||!r.deletedAt&&!r.assetOnly)backupBytes+=4*Math.ceil(size/3)+500;rows.push({id:String(r.id),name:r.name||'Imagem',size,linked,deleted:!!r.deletedAt,assetOnly:!!r.assetOnly})}cursor.continue()}});
+ let textBytes=0;for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key?.startsWith('grimorio-'))textBytes+=new Blob([localStorage.getItem(key)||'']).size}
+ return {bytes,trashBytes,unlinkedBytes,backupEstimate:backupBytes+textBytes,rows:rows.sort((x,y)=>y.size-x.size)}
+}
+async function optimizedLibraryCopy(id,mode){
+ if(!['balanced','economic'].includes(mode))throw Error('Escolha um nível de compressão');
+ const row=await transaction('readonly',s=>s.get(id));
+ if(!row?.blob||row.deletedAt||row.assetOnly||isReferenced(id))throw Error('Somente imagens da Biblioteca sem vínculo podem gerar uma cópia para economia.');
+ const blob=await optimizedBlob(row.blob,mode);if(blob===row.blob)return {saved:false};
+ const src=await register(await dataUrl(blob),(row.name||'Imagem')+' (otimizada)',true),newId=describe(src).id;
+ if(newId===id)return {saved:false};
+ const next=await transaction('readonly',s=>s.get(newId));if(next.assetOnly||next.deletedAt){const updated={...next,assetOnly:false,modifiedAt:Date.now()};delete updated.deletedAt;await transaction('readwrite',s=>s.put(updated));remember(updated,src)}
+ return {saved:true,oldSize:row.blob.size,newSize:blob.size}
+}
+async function addLibrary(file){const original=await dataUrl(file),image=new Image();image.src=original;try{await image.decode()}catch(_){throw Error('Arquivo de imagem inválido ou não compatível.')}const src=await registerImport(original,String(file.name||'Imagem').replace(/\.[^.]+$/,'')||'Imagem',true),id=describe(src).id;let row=await transaction('readonly',s=>s.get(id));if(!row?.blob)throw Error('Imagem original indisponível.');if(row.assetOnly||row.deletedAt){row={...row,assetOnly:false,modifiedAt:Date.now()};delete row.deletedAt;await transaction('readwrite',s=>s.put(row));remember(row,src)}return id}
 function metadata(record){return {name:record.name||'Imagem',favorite:!!record.favorite,tags:Array.isArray(record.tags)?record.tags.slice():[],assetOnly:!!record.assetOnly}}
 function metaSignature(meta){return JSON.stringify(metadata(meta))}
 function mergeMetaHistory(winner,loser){const seen=new Set([metaSignature(winner)]),versions=[...(winner.versions||[]),...(loser.versions||[])];if(metaSignature(winner)!==metaSignature(loser))versions.push({savedAt:Number(loser.modifiedAt)||0,image:metadata(loser)});return versions.filter(v=>v?.image).sort((a,b)=>(Number(b.savedAt)||0)-(Number(a.savedAt)||0)).filter(v=>{const key=metaSignature(v.image);if(seen.has(key))return false;seen.add(key);return true}).slice(0,10)}
@@ -126,5 +155,5 @@ async function recoverMissingFiles(files){
  return {recovered,remaining:missing.size,errors};
 }
 async function recoveryAssets(){const images=[];let error=null;const rows=await transaction('readonly',s=>s.getAll());for(const row of rows||[]){try{if(!row.blob)continue;const {blob,...meta}=row;images.push({...meta,src:await dataUrl(blob)})}catch(_){error='Alguns arquivos de imagem não puderam ser lidos.'}}return {images,error}}
-window.GrimorioMedia={missingReport,recoverMissingFiles,recoveryAssets,remember,register,inspectAssets,restoreLibrary,addLibrary,updateMeta,describe,cropView,pack,unpack,preload,migrateLegacy,isReferenced,referenceLocations,exportAssets,importAssets,idsIn,dataUrl};
+window.GrimorioMedia={qualityMode,setQualityMode,registerImport,storageReport,optimizedLibraryCopy,missingReport,recoverMissingFiles,recoveryAssets,remember,register,inspectAssets,restoreLibrary,addLibrary,updateMeta,describe,cropView,pack,unpack,preload,migrateLegacy,isReferenced,referenceLocations,exportAssets,importAssets,idsIn,dataUrl};
 })();

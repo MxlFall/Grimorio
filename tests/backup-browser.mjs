@@ -388,6 +388,19 @@ try{
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('grimorio-roulettes'))[0].name),'Roleta teste');
  });
  console.log("PASS: Roleta, chances exatas, animação, biblioteca e backup");
+ // Selection, quality and calendar schedule regression coverage.
+ await session(async page=>{
+  const result=await page.evaluate(async()=>{
+   const media=GrimorioMedia,body=document.getElementById('viewerNoteBody');body.contentEditable='false';body.textContent='Texto para copiar';const event=new Event('selectstart',{bubbles:true,cancelable:true});body.dispatchEvent(event);
+   const menuEvent=new Event('selectstart',{bubbles:true,cancelable:true});document.getElementById('menuButton').dispatchEvent(menuEvent);
+   const canvas=document.createElement('canvas');canvas.width=1700;canvas.height=1000;const ctx=canvas.getContext('2d');ctx.fillStyle='#a22';ctx.fillRect(0,0,1700,1000);const src=canvas.toDataURL('image/png');
+   const original=await media.registerImport(src,'Original');media.setQualityMode('economic');const compressed=await media.registerImport(canvas.toDataURL('image/jpeg',.98),'Reduzida');const im=new Image();im.src=compressed;await im.decode();const crop=media.cropView(compressed,[0,0,500,500,1700,1000]);const stats=await media.storageReport();
+   const now=new Date(2026,11,2,10).getTime(),due=GrimorioDriveSchedule.slotAfter(now,'03:00'),next=GrimorioDriveSchedule.slotAfter(new Date(2026,11,5,12).getTime(),'03:00',1,due);
+   return {select:!event.defaultPrevented,blocked:menuEvent.defaultPrevented,original:original===src,width:im.naturalWidth,crop:media.describe(crop).crop,bytes:stats.bytes,day:new Date(due).getDate(),next:new Date(next).getDate()};
+  });
+  assert.equal(result.select,true);assert.equal(result.blocked,true);assert.equal(result.original,true);assert.ok(result.width<=1280);assert.equal(result.crop.length,6);assert.ok(result.bytes>0);assert.equal(result.day,3);assert.equal(result.next,6);
+ });
+ console.log("PASS: seleção somente leitura, importação original/econômica, recorte, armazenamento e horário");
  // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
  await session(async page=>{
   await page.evaluate(()=>{
