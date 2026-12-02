@@ -16,6 +16,13 @@ if(!gradle.includes("com.google.android.gms:play-services-auth:")) {
  gradle=gradle.replace(/dependencies\s*\{/,'dependencies {\n    implementation "com.google.android.gms:play-services-auth:21.2.0"');
 }
 writeFileSync(file,gradle);
+const manifestFile="android/app/src/main/AndroidManifest.xml";
+let manifest=readFileSync(manifestFile,"utf8");
+if(!manifest.includes("android.permission.ACCESS_NETWORK_STATE")){
+  if(!manifest.includes("</manifest>"))throw Error("Manifesto Android inválido");
+  manifest=manifest.replace("</manifest>",'    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n</manifest>');
+  writeFileSync(manifestFile,manifest);
+}
 for(const [density,size] of [["mdpi",192],["hdpi",192],["xhdpi",192],["xxhdpi",512],["xxxhdpi",512]]){
   const dest="android/app/src/main/res/mipmap-"+density;mkdirSync(dest,{recursive:true});
   for(const name of ["ic_launcher.png","ic_launcher_round.png"])cpSync("public/grimorio-icon-"+size+".png",dest+"/"+name);

@@ -3,6 +3,10 @@ package com.mxlfall.grimorio;
 import android.app.Activity;
 import android.accounts.Account;
 import android.content.Intent;
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.IntentSenderRequest;
 import com.getcapacitor.JSObject;
@@ -20,6 +24,17 @@ import java.util.Collections;
 public class GrimorioDrivePlugin extends Plugin {
     private PluginCall active;
     private static final String SCOPE = "https://www.googleapis.com/auth/drive.file";
+    @PluginMethod
+    public void networkStatus(PluginCall call) {
+        try {
+            ConnectivityManager manager = (ConnectivityManager)getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network activeNetwork = manager == null ? null : manager.getActiveNetwork();
+            NetworkCapabilities caps = activeNetwork == null ? null : manager.getNetworkCapabilities(activeNetwork);
+            JSObject result = new JSObject();
+            result.put("wifi", caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI));
+            call.resolve(result);
+        } catch (Exception e) { call.reject("Não foi possível verificar a conexão."); }
+    }
     @PluginMethod
     public void authorize(PluginCall call) {
         getActivity().runOnUiThread(() -> {
