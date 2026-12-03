@@ -524,6 +524,23 @@ try{
   assert.equal(await page.evaluate(()=>readNoteDrafts().length),0);
  });
  console.log("PASS: recuperação local de notas interrompidas, referências e descarte");
+ // Technical diagnostics remain content-free; legacy images keep their permanent identity.
+ await session(async page=>{
+  const result=await page.evaluate(async()=>{
+   const canvas=document.createElement('canvas');canvas.width=21;canvas.height=19;const ctx=canvas.getContext('2d');ctx.fillStyle='#9f6154';ctx.fillRect(0,0,21,19);const src=canvas.toDataURL();
+   const blob=await(await fetch(src)).blob();
+   const db=await new Promise((resolve,reject)=>{const q=indexedDB.open('grimorio-gallery-db',1);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+   await new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put({id:'audit-legacy-identity',name:'PRIVATE_AUDIT_NOTE',blob,size:blob.size,width:21,height:19,assetOnly:true});tx.oncomplete=resolve;tx.onerror=reject});
+   db.close();
+   const restored=await GrimorioMedia.register(src,'PRIVATE_AUDIT_NOTE'),again=await GrimorioMedia.register(src,'duplicada');
+   const diagnostic=GrimorioDiagnostics();document.getElementById('diagnosticRefresh').click();
+   const report=document.getElementById('diagnosticOutput').textContent;
+   GrimorioClearThumbnails();
+   return {legacy:GrimorioMedia.describe(restored).id,dedup:restored===again,boot:diagnostic.bootMs,phase:diagnostic.phases.length,version:diagnostic.version,privateData:report.includes('PRIVATE_AUDIT_NOTE'),thumbs:GrimorioThumbnailStats()};
+  });
+  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.6.1');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
+ });
+ console.log("PASS: identidade de imagens legadas, diagnóstico técnico e limpeza do cache");
  // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
  await session(async page=>{
   await page.evaluate(()=>{

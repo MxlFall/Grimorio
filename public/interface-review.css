@@ -286,3 +286,5 @@ body .note-recovery-list>small{line-height:1.45;color:var(--muted)}
 body .note-recovery-row{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper-light);overflow-wrap:anywhere}
 body .note-recovery-row>div{display:flex;gap:8px}
 body .note-recovery-row button{flex:1;min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+
+body #diagnosticsSettings{display:grid;gap:9px;color:var(--ink);font-size:13px}body #diagnosticsSettings.hidden{display:none}body #diagnosticsSettings small{line-height:1.45;color:var(--muted)}body #diagnosticsSettings button{border:1px solid var(--line);border-radius:7px;background:var(--paper-light);color:var(--ink);padding:10px;min-height:38px}body #diagnosticOutput{margin:0;padding:10px;max-height:310px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:12px/1.5 monospace;user-select:text;-webkit-user-select:text}

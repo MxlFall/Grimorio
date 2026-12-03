@@ -18,12 +18,28 @@ function toBlob(src){const m=/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+
 function token(id,crop){return 'grim-media-v1:'+encodeURIComponent(id)+(crop?':'+crop.join(','):'')+';'}
 function remember(record,src){if(!record?.id||!src)return src;const id=String(record.id);originals.set(id,{...record,src});sources.set(src,id);return src}
 function describe(src){if(missingViews.has(src)){const v=missingViews.get(src);return {id:v.id,src,crop:v.crop,missing:true}}if(views.has(src)){const v=views.get(src);return {id:v.id,src:originals.get(v.id)?.src||src,crop:v.crop}}const id=sources.get(src);return id?{id,src:originals.get(id)?.src||src,crop:null}:{id:null,src,crop:null}}
+async function matchingLegacyOriginal(blob,src){
+ let after=null;
+ while(true){
+  const candidates=[];let more=false,last=null;
+  await transaction('readonly',store=>{
+   const req=store.openCursor(after===null?undefined:IDBKeyRange.lowerBound(after,true));
+   req.onsuccess=()=>{const cursor=req.result;if(!cursor)return;
+    const row=cursor.value;last=cursor.key;
+    if(row.blob?.size===blob.size&&!/^img-[a-f0-9]{64}$/.test(String(row.id)))candidates.push(row);
+    if(candidates.length>=8){more=true;return}cursor.continue()
+   }
+  });
+  for(const row of candidates){if(await dataUrl(row.blob)===src)return row}
+  if(!more)return null;after=last
+ }
+}
 async function register(src,name='Imagem',library=false){
  if(!src||typeof src!=='string')throw Error('Imagem inválida.');
  const known=describe(src);if(known.missing)throw Error('O original desta imagem não está disponível. Recupere-o antes de editar a imagem.');if(known.id){const row=await transaction('readonly',s=>s.get(known.id));if(row?.blob)return remember(row,known.src);src=known.src}
  if(!/^data:image\//.test(src))throw Error('Escolha um arquivo de imagem local.');
  const blob=toBlob(src),buffer=await blob.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),n=>n.toString(16).padStart(2,'0')).join(''),id='img-'+hash;
- const existing=await transaction('readonly',s=>s.get(id));if(existing?.blob){return remember(existing,await dataUrl(existing.blob))}const all=await transaction('readonly',s=>s.getAll());for(const record of all||[]){if(!record.blob||record.blob.size!==blob.size)continue;const candidate=await dataUrl(record.blob);if(candidate===src){remember(record,candidate);return candidate}}
+ const existing=await transaction('readonly',s=>s.get(id));if(existing?.blob){return remember(existing,await dataUrl(existing.blob))}const legacy=await matchingLegacyOriginal(blob,src);if(legacy)return remember(legacy,src);
  let width=0,height=0;try{const im=await createImageBitmap(blob);width=im.width;height=im.height;im.close()}catch(e){}
  const record={id,name,blob,width,height,size:blob.size,createdAt:Date.now(),modifiedAt:Date.now(),tags:[],assetOnly:!library};await transaction('readwrite',s=>s.put(record));return remember(record,src)
 }
@@ -156,5 +172,6 @@ async function recoverMissingFiles(files){
  return {recovered,remaining:missing.size,errors};
 }
 async function recoveryAssets(){const images=[];let error=null;const rows=await transaction('readonly',s=>s.getAll());for(const row of rows||[]){try{if(!row.blob)continue;const {blob,...meta}=row;images.push({...meta,src:await dataUrl(blob)})}catch(_){error='Alguns arquivos de imagem não puderam ser lidos.'}}return {images,error}}
-window.GrimorioMedia={qualityMode,setQualityMode,registerImport,storageReport,optimizedLibraryCopy,missingReport,recoverMissingFiles,recoveryAssets,remember,register,inspectAssets,restoreLibrary,addLibrary,updateMeta,describe,cropView,pack,unpack,preload,migrateLegacy,isReferenced,referenceLocations,exportAssets,importAssets,idsIn,dataUrl};
+function memorySummary(){return {originals:originals.size,crops:views.size,missing:missingOriginals.size,referenced:storedRefs().size}}
+window.GrimorioMedia={memorySummary,qualityMode,setQualityMode,registerImport,storageReport,optimizedLibraryCopy,missingReport,recoverMissingFiles,recoveryAssets,remember,register,inspectAssets,restoreLibrary,addLibrary,updateMeta,describe,cropView,pack,unpack,preload,migrateLegacy,isReferenced,referenceLocations,exportAssets,importAssets,idsIn,dataUrl};
 })();
