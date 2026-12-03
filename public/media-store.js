@@ -4,7 +4,7 @@
 'use strict';
 const dbName='grimorio-gallery-db',store='images';
 const keys=['grimorio-notes','grimorio-trash-notes','grimorio-archived-notes','grimorio-vinculos-data','grimorio-calendar','grimorio-folders','grimorio-trash-folders','grimorio-archived-folders','grimorio-recovery-items','grimorio-chronology'];
-const draftKey='grimorio-chronology-draft-v1';
+const draftKey='grimorio-chronology-draft-v1',noteDraftKey='grimorio-note-drafts-v1';
 const originals=new Map(),sources=new Map(),views=new Map(),viewTokens=new Map();
 let dbPromise;
 const missingOriginals=new Set(),missingViews=new Map();
@@ -74,7 +74,7 @@ function mapValue(v,fn){if(typeof v==='string')return fn(v);if(Array.isArray(v))
 function pack(value){return mapValue(value,s=>{const replace=src=>{const d=describe(src);return d.id?token(d.id,d.crop):src};if(sources.has(s)||views.has(s)||missingViews.has(s))return replace(s);return s.includes('data:image/')?s.replace(dataPattern,replace):s})}
 function unpack(value){return mapValue(value,s=>s.includes('grim-media-v1:')?s.replace(refPattern,(_,id,crop)=>render(decodeURIComponent(id),crop?crop.split(',').map(Number):null)):s)}
 function idsIn(value){const result=new Set();JSON.stringify(value).replace(refPattern,(_,id)=>{result.add(decodeURIComponent(id));return _});return result}
-function storedRefs(){const ids=new Set();for(const k of [...keys,draftKey]){const raw=localStorage.getItem(k)||'';raw.replace(refPattern,(_,id)=>{ids.add(decodeURIComponent(id));return _})}return ids}
+function storedRefs(){const ids=new Set();for(const k of [...keys,draftKey,noteDraftKey]){const raw=localStorage.getItem(k)||'';raw.replace(refPattern,(_,id)=>{ids.add(decodeURIComponent(id));return _})}return ids}
 function validateStoredCollections(){const rawLog=localStorage.getItem('grimorio-deletion-log');if(rawLog!==null){let log;try{log=JSON.parse(rawLog)}catch(_){throw Error('Registro de exclusões inválido.')}if(!log||typeof log!=='object'||Array.isArray(log))throw Error('Registro de exclusões inválido.')}for(const key of keys){const raw=localStorage.getItem(key);if(raw===null)continue;let value;try{value=JSON.parse(raw)}catch(e){throw Error('Dados locais inválidos: '+key)}if(key==='grimorio-vinculos-data'){if(!value||!Array.isArray(value.trees)||value.trashTrees!==undefined&&!Array.isArray(value.trashTrees))throw Error('Dados locais inválidos: '+key)}else if(!Array.isArray(value)||value.some(v=>!v||typeof v!=='object'||Array.isArray(v)))throw Error('Dados locais inválidos: '+key)}}
 async function preload(){
  validateStoredCollections();const ids=storedRefs();if(!ids.size)return;
@@ -85,12 +85,12 @@ async function preload(){
   // Release references to the batch and allow the WebView to process pending UI work.
   if(start+8<wanted.length)await new Promise(resolve=>setTimeout(resolve,0));
  }
- missingOriginals.clear();for(const id of ids)if(!originals.has(id))missingOriginals.add(id);for(const key of [...keys,draftKey]){const raw=localStorage.getItem(key)||'';for(const m of raw.matchAll(refPattern)){if(!m[2])continue;const rect=m[2].split(',').map(Number);if(rect.length!==6||rect.some(n=>!Number.isFinite(n))||rect.slice(2).some(n=>n<=0))throw Error('Enquadramento de imagem inválido em '+key)}}
+ missingOriginals.clear();for(const id of ids)if(!originals.has(id))missingOriginals.add(id);for(const key of [...keys,draftKey,noteDraftKey]){const raw=localStorage.getItem(key)||'';for(const m of raw.matchAll(refPattern)){if(!m[2])continue;const rect=m[2].split(',').map(Number);if(rect.length!==6||rect.some(n=>!Number.isFinite(n))||rect.slice(2).some(n=>n<=0))throw Error('Enquadramento de imagem inválido em '+key)}}
 }
 function missingReport(){const current=storedRefs();return [...missingOriginals].filter(id=>current.has(id)&&!originals.has(id)).map(id=>({id,locations:referenceLocations(id)}))}
 function inlineSources(value){const result=new Set();mapValue(value,s=>{if(s.includes('data:image/'))for(const m of s.matchAll(dataPattern))result.add(m[0]);return s});return result}
 async function migrateLegacy(){
- const snapshots=[];for(const key of [...keys,draftKey]){const raw=localStorage.getItem(key);if(!raw||!raw.includes('data:image/'))continue;try{snapshots.push([key,raw,JSON.parse(raw)])}catch(e){console.warn('Registro antigo mantido:',key)}}
+ const snapshots=[];for(const key of [...keys,draftKey,noteDraftKey]){const raw=localStorage.getItem(key);if(!raw||!raw.includes('data:image/'))continue;try{snapshots.push([key,raw,JSON.parse(raw)])}catch(e){console.warn('Registro antigo mantido:',key)}}
  if(!snapshots.length)return;
  let rows;try{rows=await transaction('readonly',s=>s.getAll())}catch(e){console.warn('Migração de imagens adiada:',e);return}
  const wanted=new Set();for(const [, ,value] of snapshots)for(const src of inlineSources(value))wanted.add(src);
@@ -113,6 +113,7 @@ function referenceLocations(id){
   }
  }
  try{const draft=JSON.parse(localStorage.getItem(draftKey)||'null');if(draft?.timeline&&contains(draft.timeline))add('Cronologia',draft.timeline.title||'Sem título','Rascunho não salvo')}catch(e){console.warn('Não foi possível identificar o rascunho:',e.message)}
+ try{const drafts=JSON.parse(localStorage.getItem(noteDraftKey)||'[]');for(const row of drafts)if(contains(row.note))add('Pergaminhos',row.note.title||'Sem título','Rascunho não salvo')}catch(e){console.warn('Não foi possível identificar rascunhos de notas:',e.message)}
  return out
 }
 function isReferenced(id){return storedRefs().has(String(id))}

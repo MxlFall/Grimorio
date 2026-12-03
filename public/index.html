@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="/utility-ui.css?v=563">
   <link rel="stylesheet" href="/roulette.css?v=1">
   <link rel="stylesheet" href="/sheet-fill.css?v=563">
-  <link rel="stylesheet" href="/interface-review.css?v=590">
+  <link rel="stylesheet" href="/interface-review.css?v=592">
   <link rel="stylesheet" href="/compact-note-menus.css?v=558">
   <link rel="stylesheet" href="/shared-menu-controls.css?v=559">
   <link rel="stylesheet" href="/webchart-layout.css?v=562">
@@ -264,11 +264,11 @@ function applyAppAppearance(){
     </div>
   </div>
   <!-- -->
-  <script src="/media-store.js?v=582"></script>
+  <script src="/media-store.js?v=592"></script>
   <script src="/font-store.js?v=589"></script>
   <script>
     (async()=>{
-      const release='591', appScripts=[['Galeria','/gallery-app.js?v=582'],['Cronologia','/chronology.js?v=582'],['Calculadora','/calculator.js?v=491'],['Roleta','/roulette.js?v=1'],['Aplicativo','/app.js?v=591'],['Exportação de notas','/note-export.js?v=590'],['Vínculos','/vinculos-app.js?v=582'],['Backup','/drive-backup.js?v=587']];
+      const release='592', appScripts=[['Galeria','/gallery-app.js?v=582'],['Cronologia','/chronology.js?v=582'],['Calculadora','/calculator.js?v=491'],['Roleta','/roulette.js?v=1'],['Aplicativo','/app.js?v=592'],['Exportação de notas','/note-export.js?v=590'],['Vínculos','/vinculos-app.js?v=582'],['Backup','/drive-backup.js?v=587']];
       let stage='Armazenamento local';
       const wait=ms=>new Promise(r=>setTimeout(r,ms));
       const loadScript=(src,expected,retry=false)=>new Promise((resolve,reject)=>{
@@ -325,7 +325,7 @@ function applyAppAppearance(){
       try{
         // Fetch local modules while storage is verified; execution remains ordered.
         for(const [,src] of appScripts){const link=document.createElement('link');link.rel='preload';link.as='script';link.href=src;document.head.append(link)}
-        stage='Verificação de dados e imagens';if(!window.GrimorioMedia)await loadScript('/media-store.js?v=582','Armazenamento',true);
+        stage='Verificação de dados e imagens';if(!window.GrimorioMedia)await loadScript('/media-store.js?v=592','Armazenamento',true);
         try{await window.GrimorioMedia.preload()}catch(err){if(['AbortError','UnknownError','InvalidStateError','NotReadableError','QuotaExceededError'].includes(err?.name)||err?.code==='IMAGE_DB_BLOCKED'){await wait(700);await window.GrimorioMedia.preload()}else throw err}
         stage='Migração de imagens antigas';await window.GrimorioMedia.migrateLegacy();
         stage='Biblioteca de fontes';if(!window.GrimorioFonts)await loadScript('/font-store.js?v=589','Fontes',true);await window.GrimorioFonts.init();

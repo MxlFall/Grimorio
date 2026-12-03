@@ -504,6 +504,26 @@ try{
   await page.locator('#dialogYes').click();assert.equal(await body.locator('table').count(),0);assert.equal(await body.locator('img').count(),1);
  });
  console.log("PASS: proteção de imagens e tabelas contra teclado, seleção e IME, sem impedir edição de células ou remoção pelo menu");
+ // Interrupted note editing: recovery survives reload, original is untouched, references survive.
+ await session(async page=>{
+  const original=await page.evaluate(()=>{createNewNote();document.querySelector('#noteEditTitle').value='Rascunho original';writeEditorContent('<p>Texto salvo</p>');saveNoteEditing();return noteItems.find(n=>n.title==='Rascunho original').id});
+  await page.evaluate(async id=>{const n=noteItems.find(n=>n.id===id);openNoteEditor(n,'content',false);const canvas=document.createElement('canvas');canvas.width=20;canvas.height=20;const src=await GrimorioMedia.register(canvas.toDataURL(),'Rascunho');writeEditorContent('<p>Texto interrompido</p><img src="'+src+'">');recordEditorHistory();if(!flushNoteDraft())throw Error('Rascunho não gravado')},original);
+  await boot(page);
+  const state=await page.evaluate(id=>{const drafts=readNoteDrafts(),note=noteItems.find(n=>n.id===id),ref=[...GrimorioMedia.idsIn(drafts[0].note)][0];return {drafts:drafts.length,original:note.content,reference:GrimorioMedia.isReferenced(ref),title:drafts[0].note.title}},original);
+  assert.equal(state.drafts,1);assert.equal(state.original,'Texto salvo');assert.equal(state.reference,true);assert.equal(state.title,'Rascunho original');
+  await page.evaluate(()=>resumeNoteDraft(readNoteDrafts()[0]));
+  assert.ok((await page.locator('#viewerNoteBody').textContent()).includes('Texto interrompido'));
+  assert.equal(await page.locator('#viewerNoteBody img').count(),1);
+  await page.evaluate(()=>saveNoteEditing());
+  assert.equal(await page.evaluate(()=>readNoteDrafts().length),0);
+  await page.evaluate(()=>{createNewNote();document.querySelector('#noteEditTitle').value='Nova nota interrompida';writeEditorContent('<p>Novo texto</p>');recordEditorHistory();flushNoteDraft()});
+  await boot(page);
+  await page.evaluate(()=>resumeNoteDraft(readNoteDrafts()[0]));
+  assert.equal(await page.locator('#noteEditTitle').inputValue(),'Nova nota interrompida');
+  await page.evaluate(()=>discardNoteEditing(false));
+  assert.equal(await page.evaluate(()=>readNoteDrafts().length),0);
+ });
+ console.log("PASS: recuperação local de notas interrompidas, referências e descarte");
  // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
  await session(async page=>{
   await page.evaluate(()=>{

@@ -279,3 +279,10 @@ body #launcherIconOptions.hidden{display:none}
 body #launcherIconPreview{width:72px;height:72px;border-radius:18px;display:grid;place-items:center;justify-self:center;border:1px solid var(--line)}
 body #launcherIconPreview span{width:62px;height:62px;background:var(--launcher-ink,#080808);mask:url("/grimorio-lineart.svg") center/contain no-repeat;-webkit-mask:url("/grimorio-lineart.svg") center/contain no-repeat}
 body #launcherIconStatus{font-size:11px;color:var(--muted);line-height:1.4}
+
+body .note-recovery-button{grid-column:1/-1;width:100%;margin:4px 0 10px;padding:11px 12px;border:1px solid var(--accent-ink);border-radius:8px;background:var(--accent-soft);color:var(--ink);font:600 13px system-ui;text-align:left}
+body .note-recovery-list{display:grid;gap:8px;color:var(--ink)}
+body .note-recovery-list>small{line-height:1.45;color:var(--muted)}
+body .note-recovery-row{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper-light);overflow-wrap:anywhere}
+body .note-recovery-row>div{display:flex;gap:8px}
+body .note-recovery-row button{flex:1;min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
