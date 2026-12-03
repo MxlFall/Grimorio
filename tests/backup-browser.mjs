@@ -401,6 +401,19 @@ try{
   assert.equal(result.select,true);assert.equal(result.blocked,true);assert.equal(result.original,true);assert.ok(result.width<=1280);assert.equal(result.crop.length,6);assert.ok(result.bytes>0);assert.equal(result.day,3);assert.equal(result.next,6);
  });
  console.log("PASS: seleção somente leitura, importação original/econômica, recorte, armazenamento e horário");
+ // Standard PDF layout sends actual text, shapes and images through the native transport.
+ await session(async page=>{
+  const result=await page.evaluate(async()=>{
+   const api=GrimorioRichExport.test,canvas=document.createElement('canvas');canvas.width=40;canvas.height=30;canvas.getContext('2d').fillRect(0,0,40,30);
+   const note={id:'audit-pdf',title:'Título de exportação',contentHtml:'<p><strong>Texto copiável</strong></p><table><tr><td>Uma célula</td></tr></table><img src="'+canvas.toDataURL()+'">'+Array.from({length:110},(_,i)=>'<p>Linha '+i+' — informação da nota.</p>').join('')};
+   const d=await api.prepare(note);api.applyPdfAppearance(d.paper,d.paper,'white');const g=api.pageGeometry('a4'),pages=[],ops=[];let finished=0;
+   const count=await api.nativePdf(d.paper,g,{startPage:async p=>pages.push(p),draw:async batch=>ops.push(...batch),endPage:async()=>finished++});
+   const docx=await api.docxBlob(note);
+   return {count,finished,first:pages[0],text:ops.filter(o=>o.kind==='text').map(o=>o.text).join(' '),image:ops.some(o=>o.kind==='image'),rect:ops.some(o=>o.kind==='rect'),zip:[...new Uint8Array(await docx.blob.slice(0,4).arrayBuffer())]};
+  });
+  assert.ok(result.count>1);assert.equal(result.count,result.finished);assert.ok(result.first.width<result.first.height);assert.equal(result.first.background,'#ffffff');assert.ok(result.text.includes('Título'));assert.ok(result.text.includes('copiável'));assert.ok(result.image);assert.ok(result.rect);assert.deepEqual(result.zip,[80,75,3,4]);
+ });
+ console.log("PASS: PDF A4 multipágina, texto, tabelas, imagens e DOCX");
  // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
  await session(async page=>{
   await page.evaluate(()=>{
