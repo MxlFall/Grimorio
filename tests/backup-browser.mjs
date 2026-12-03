@@ -479,6 +479,31 @@ try{
   assert.deepEqual(state,{html:true,allowed:true,restricted:true,previewOnly:true,woffPdf:true,docx:true,registered:1,textFont:true,variant:true});
  });
  console.log("PASS: fontes HTML, permissões de incorporação e transporte PDF/DOCX");
+ // Keyboard and mobile input cannot remove structural note tools; explicit table menu can.
+ await session(async page=>{
+  const body=page.locator('#viewerNoteBody');
+  await page.evaluate(()=>{createNewNote();writeEditorContent('<p>Antes</p><div class="editor-image-block" data-editor-image="true" contenteditable="false"><img src="data:image/png;base64,iVBORw0KGgo="></div><p>Depois</p><table><tbody><tr><td>AB</td><td>CD</td></tr><tr><td>EF</td><td>GH</td></tr></tbody></table><p>Fim</p>')});
+  await page.evaluate(()=>{const b=document.querySelector('#viewerNoteBody');b.focus();const r=document.createRange();r.setStartAfter(b.querySelector('[data-editor-image]'));r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r)});
+  await page.keyboard.press('Backspace');assert.equal(await body.locator('img').count(),1);
+  await page.evaluate(()=>{const b=document.querySelector('#viewerNoteBody'),r=document.createRange();r.setStartBefore(b.querySelector('table'));r.collapse(true);getSelection().removeAllRanges();getSelection().addRange(r)});
+  await page.keyboard.press('Delete');assert.equal(await body.locator('table td').count(),4);
+  await page.evaluate(()=>{const b=document.querySelector('#viewerNoteBody'),r=document.createRange();r.selectNodeContents(b);getSelection().removeAllRanges();getSelection().addRange(r)});
+  await page.keyboard.press('Backspace');assert.equal(await body.locator('img').count(),1);assert.equal(await body.locator('td').count(),4);
+  await page.evaluate(()=>{const b=document.querySelector('#viewerNoteBody'),r=document.createRange();r.selectNodeContents(b);getSelection().removeAllRanges();getSelection().addRange(r)});
+  await page.keyboard.type('X');assert.equal(await body.locator('td').count(),4);
+  await page.evaluate(()=>{const b=document.querySelector('#viewerNoteBody'),r=document.createRange();r.selectNodeContents(b.querySelector('td'));r.collapse(false);getSelection().removeAllRanges();getSelection().addRange(r)});
+  await page.keyboard.press('Backspace');assert.equal(await body.locator('td').first().textContent(),'A');
+  await page.evaluate(()=>{const b=document.querySelector('#viewerNoteBody'),r=document.createRange();r.selectNodeContents(b.querySelector('td'));r.collapse(true);getSelection().removeAllRanges();getSelection().addRange(r)});
+  await page.keyboard.press('Backspace');assert.equal(await body.locator('td').count(),4);
+  const mobile=await page.evaluate(()=>{const b=document.querySelector('#viewerNoteBody'),r=document.createRange();r.selectNode(b.querySelector('table'));getSelection().removeAllRanges();getSelection().addRange(r);return !b.dispatchEvent(new InputEvent('beforeinput',{inputType:'deleteContentBackward',bubbles:true,cancelable:true}))});
+  assert.equal(mobile,true);
+  // The same non-cancelable IME event must roll back structural damage.
+  await page.evaluate(()=>{const b=document.querySelector('#viewerNoteBody');b.dispatchEvent(new InputEvent('beforeinput',{inputType:'deleteContentBackward',bubbles:true,cancelable:false}));b.querySelector('table').remove();b.dispatchEvent(new InputEvent('input',{inputType:'deleteContentBackward',bubbles:true}))});
+  assert.equal(await body.locator('td').count(),4);
+  await page.evaluate(()=>{const b=document.querySelector('#viewerNoteBody');tableCaret(b.querySelector('td'));deleteWholeTable()});
+  await page.locator('#dialogYes').click();assert.equal(await body.locator('table').count(),0);assert.equal(await body.locator('img').count(),1);
+ });
+ console.log("PASS: proteção de imagens e tabelas contra teclado, seleção e IME, sem impedir edição de células ou remoção pelo menu");
  // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
  await session(async page=>{
   await page.evaluate(()=>{
