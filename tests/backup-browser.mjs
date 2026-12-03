@@ -529,7 +529,7 @@ try{
   const result=await page.evaluate(async()=>{
    const canvas=document.createElement('canvas');canvas.width=21;canvas.height=19;const ctx=canvas.getContext('2d');ctx.fillStyle='#9f6154';ctx.fillRect(0,0,21,19);const src=canvas.toDataURL();
    const blob=await(await fetch(src)).blob();
-   const db=await new Promise((resolve,reject)=>{const q=indexedDB.open('grimorio-gallery-db',1);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+   const db=await new Promise((resolve,reject)=>{const q=indexedDB.open('grimorio-gallery-db',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('images'))q.result.createObjectStore('images',{keyPath:'id'})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
    await new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put({id:'audit-legacy-identity',name:'PRIVATE_AUDIT_NOTE',blob,size:blob.size,width:21,height:19,assetOnly:true});tx.oncomplete=resolve;tx.onerror=reject});
    db.close();
    const restored=await GrimorioMedia.register(src,'PRIVATE_AUDIT_NOTE'),again=await GrimorioMedia.register(src,'duplicada');
