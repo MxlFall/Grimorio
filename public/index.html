@@ -158,7 +158,7 @@ function applyAppAppearance(){
           <button type="button" data-backup-action="export">Exportar backup local</button>
           <button type="button" data-backup-action="import">Importar / gerenciar backups locais</button><div id="localBackupList" class="drive-backup-list hidden" aria-live="polite"></div>
           <button type="button" data-backup-action="import-other">Importar de outro local</button><small>Selecione um arquivo JSON em outra pasta do dispositivo ou em um provedor de arquivos, como o Google Drive.</small>
-          <small>Inclui notas, imagens, formatações, pastas e histórico. A importação mescla os conteúdos, preservando os dados atuais. A lixeira permanece neste dispositivo.</small><small id="androidBackupFolder" hidden>Android: selecione ou crie a pasta Grimório dentro de Documents no armazenamento interno. Depois de autorizada, as cópias serão abertas e salvas nessa pasta.</small>
+          <small>Inclui notas, imagens, formatações, pastas e histórico. A importação mescla os conteúdos, preservando os dados atuais. A lixeira permanece neste dispositivo.</small><small id="androidBackupFolder" hidden>Android: selecione Documents ou a pasta Grimório dentro de Documents no armazenamento interno. Se necessário, o aplicativo criará a pasta Grimório. Depois da autorização, as cópias e exportações serão salvas nela.</small>
         </div>
       </details>
       <details class="backup-accordion" id="driveBackupAccordion">
@@ -268,7 +268,7 @@ function applyAppAppearance(){
   <script src="/media-store.js?v=582"></script>
   <script>
     (async()=>{
-      const release='584', appScripts=[['Galeria','/gallery-app.js?v=582'],['Cronologia','/chronology.js?v=582'],['Calculadora','/calculator.js?v=491'],['Roleta','/roulette.js?v=1'],['Aplicativo','/app.js?v=584'],['Exportação de notas','/note-export.js?v=584'],['Vínculos','/vinculos-app.js?v=582'],['Backup','/drive-backup.js?v=583']];
+      const release='585', appScripts=[['Galeria','/gallery-app.js?v=582'],['Cronologia','/chronology.js?v=582'],['Calculadora','/calculator.js?v=491'],['Roleta','/roulette.js?v=1'],['Aplicativo','/app.js?v=584'],['Exportação de notas','/note-export.js?v=585'],['Vínculos','/vinculos-app.js?v=582'],['Backup','/drive-backup.js?v=583']];
       let stage='Armazenamento local';
       const wait=ms=>new Promise(r=>setTimeout(r,ms));
       const loadScript=(src,expected,retry=false)=>new Promise((resolve,reject)=>{

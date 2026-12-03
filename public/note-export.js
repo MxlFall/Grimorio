@@ -119,7 +119,7 @@ function pageRects(root){const base=root.getBoundingClientRect(),ops=[],breaks=[
  if(/^(P|DIV|H[1-6]|TR|LI|TABLE|BLOCKQUOTE|FIGURE)$/.test(el.tagName))breaks.push(box.y+box.h)
  }walk(root);return {ops,breaks,protect,height:Math.ceil(base.height),width:base.width}}
 // Android output uses PdfDocument; the WebView supplies only layout and image assets.
-function nativeColor(value){const canvas=E('canvas'),ctx=canvas.getContext('2d');ctx.fillStyle='#222222';ctx.fillStyle=value||'#222222';const c=ctx.fillStyle;return /^#[0-9a-f]{6}$/i.test(c)?c:'#'+hex(c)}
+function nativeColor(value,ctx,cache){const key=value||'#222222';if(cache.has(key))return cache.get(key);ctx.fillStyle='#222222';ctx.fillStyle=key;const c=ctx.fillStyle,result=/^#[0-9a-f]{6}$/i.test(c)?c:'#'+hex(c);if(cache.size<512)cache.set(key,result);return result}
 function fontFamily(font){const family=String(font||'').replace(/^.*?\b[\d.]+px\s*/,'').toLowerCase();if(/monospace|courier|consolas/.test(family))return 'monospace';if(/sans|arial|roboto|helvetica|verdana|tahoma|calibri/.test(family))return 'sans-serif';if(/serif|georgia|times|cinzel|garamond|palatino/.test(family))return 'serif';return 'sans-serif'}
 function encodeImage(bytes){let text='';for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(text)}
 function pageEnd(p,y,maxHeight){let end=Math.min(p.height,y+maxHeight);if(end<p.height){const candidates=p.breaks.filter(b=>b>=y+maxHeight*.6&&b<=end&&!p.protect.some(([a,z])=>a<b-1&&z>b+1));if(candidates.length)end=Math.max(...candidates);else{const crossing=p.protect.filter(([a,z])=>a<end&&z>end&&a>y+maxHeight*.25);if(crossing.length)end=Math.min(...crossing.map(x=>x[0]))}}return end>y?end:Math.min(p.height,y+maxHeight)}
@@ -129,7 +129,7 @@ async function nativePdf(paper,geometry,writer){
   await document.fonts?.ready;await Promise.all([...clone.querySelectorAll('img')].map(waitImage));
   for(const im of clone.querySelectorAll('img')){im.style.maxHeight=Math.max(60,geometry.maxHeight-20)+'px';im.style.objectFit='contain'}
   const p=pageRects(clone);if(p.height>160000)throw Error('Documento muito longo para PDF');
-  const ctx=E('canvas').getContext('2d'),background=nativeColor(paperColor(clone)),width=geometry.width,height=geometry.height,margin=geometry.margin;
+  const canvas=E('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d'),colors=new Map(),background=nativeColor(paperColor(clone),ctx,colors),width=geometry.width,height=geometry.height,margin=geometry.margin;
   let y=0,count=0;const total=Math.max(1,p.height);
   while(y<total){
    if(++count>180)throw Error('Limite de 180 páginas atingido');
@@ -139,10 +139,10 @@ async function nativePdf(paper,geometry,writer){
    for(const o of p.ops){
     if(o.y+o.h<=y||o.y>=end)continue;
     const box={x:o.x,y:o.y-y,w:o.w,h:o.h};
-    if(o.kind==='rect')ops.push({kind:'rect',...box,color:nativeColor(o.fill)});
+    if(o.kind==='rect')ops.push({kind:'rect',...box,color:nativeColor(o.fill,ctx,colors)});
     else if(o.kind==='text'){
      ctx.font=o.font;const metrics=ctx.measureText(o.text),baseline=box.y+(o.h-(metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent||o.sz))/2+(metrics.actualBoundingBoxAscent||o.sz*.8);
-     ops.push({kind:'text',...box,text:o.text,size:o.sz,baseline,color:nativeColor(o.color),family:fontFamily(o.font),bold:/\b(?:bold|[6-9]00)\b/i.test(o.font),italic:/\b(?:italic|oblique)\b/i.test(o.font),underline:!!o.deco?.includes('underline'),strike:!!o.deco?.includes('line-through')});
+     ops.push({kind:'text',...box,text:o.text,size:o.sz,baseline,color:nativeColor(o.color,ctx,colors),family:fontFamily(o.font),bold:/\b(?:bold|[6-9]00)\b/i.test(o.font),italic:/\b(?:italic|oblique)\b/i.test(o.font),underline:!!o.deco?.includes('underline'),strike:!!o.deco?.includes('line-through')});
     }else if(o.kind==='image'||o.kind==='svg'){
      await flush();const im=o.kind==='svg'?await svgImage(o.el):o.el,png=await pngBytes(im,1400);
      await writer.draw([{kind:'image',...box,data:encodeImage(png.data)}]);
