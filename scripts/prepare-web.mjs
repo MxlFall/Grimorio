@@ -23,6 +23,13 @@ for (const packageName of Object.keys(pkg.dependencies).filter(n=>n.startsWith("
     if(existsSync(join(src,file))){cpSync(join(src,file),join(dest,file));imports.push('@import url("/fonts/'+name+'/'+file+'");')}
   }
 }
+const variants=[["cinzel","700","Cinzel Bold"],["roboto","300","Roboto Light"],["roboto","900","Roboto Black"],["source-sans-3","400-italic","Source Sans 3 Italic"],["montserrat","600","Montserrat Semibold"],["eb-garamond","400-italic","EB Garamond Italic"],["lora","400-italic","Lora Italic"],["cormorant-garamond","600-italic","Cormorant Garamond Semibold Italic"]];
+for(const [name,weight,label] of variants){
+ const src=join("node_modules","@fontsource",name,weight+".css"),dest=join(output,"fonts",name);
+ if(!existsSync(src))throw Error("Variação de fonte ausente: "+label);
+ const content=readFileSync(src,"utf8").replace(/font-family\s*:[^;]+;/g,"font-family: '"+label+"';").replace(/font-weight\s*:[^;]+;/g,"font-weight: 400;").replace(/font-style\s*:[^;]+;/g,"font-style: normal;");
+ const file="variant-"+weight+".css";writeFileSync(join(dest,file),content);deferredImports.push('@import url("/fonts/'+name+'/'+file+'");');
+}
 css=css.replace(/@import\s+url\(['"]https:\/\/fonts\.googleapis\.com\/[^;]+;/g,"");
 writeFileSync(styles,imports.join("\n")+"\n"+css);
 writeFileSync(join(output,"fonts-extra.css"),deferredImports.join("\n")+"\n");

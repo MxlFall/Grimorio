@@ -273,3 +273,9 @@ body #customFontList{display:grid;gap:7px}
 body .custom-font-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--paper);overflow-wrap:anywhere}
 body .custom-font-preview{grid-column:1/-1;font-size:20px;line-height:1.4;overflow-wrap:anywhere}
 body .custom-font-row small{margin:0!important;color:var(--muted)!important}
+
+body #launcherIconOptions{padding:10px;display:grid;gap:8px;color:var(--ink);font-size:13px}
+body #launcherIconOptions.hidden{display:none}
+body #launcherIconPreview{width:72px;height:72px;border-radius:18px;display:grid;place-items:center;justify-self:center;border:1px solid var(--line)}
+body #launcherIconPreview span{width:62px;height:62px;background:var(--launcher-ink,#080808);mask:url("/grimorio-lineart.svg") center/contain no-repeat;-webkit-mask:url("/grimorio-lineart.svg") center/contain no-repeat}
+body #launcherIconStatus{font-size:11px;color:var(--muted);line-height:1.4}
