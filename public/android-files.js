@@ -47,6 +47,7 @@ async function savePdf(name,generate){
   try{
    ({session}=await api.beginPdf({name:safe}));
    await generate({
+    addFont:font=>api.addPdfFont({session,...font}),
     startPage:page=>api.startPdfPage({session,...page}),
     draw:ops=>api.drawPdf({session,ops}),
     endPage:()=>api.endPdfPage({session})

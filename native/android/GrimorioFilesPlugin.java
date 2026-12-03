@@ -3,6 +3,8 @@ package com.mxlfall.grimorio;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ContentResolver;
+import android.content.ComponentName;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.UriPermission;
 import android.database.Cursor;
@@ -54,6 +56,9 @@ public class GrimorioFilesPlugin extends Plugin {
     private Canvas pdfCanvas;
     private int pdfPages;
     private final List<Bitmap> pdfBitmaps = new ArrayList<>();
+    private final Map<String,Typeface> pdfFonts = new HashMap<>();
+    private final List<File> pdfFontFiles = new ArrayList<>();
+    private long pdfFontBytes;
     
     private ContentResolver resolver() { return getContext().getContentResolver(); }
     private boolean validFolder(Uri uri) {
@@ -110,7 +115,7 @@ public class GrimorioFilesPlugin extends Plugin {
     }
     private synchronized void clearSession() {
         if(pdf!=null){try{if(pdfPage!=null)pdf.finishPage(pdfPage);}catch(Exception ignored){}try{pdf.close();}catch(Exception ignored){}}
-        pdf=null;pdfPage=null;pdfCanvas=null;pdfPages=0;pdfBitmaps.clear();
+        pdf=null;pdfPage=null;pdfCanvas=null;pdfPages=0;pdfBitmaps.clear();pdfFonts.clear();for(File font:pdfFontFiles)font.delete();pdfFontFiles.clear();pdfFontBytes=0;
         try { if (reader != null) reader.close(); } catch (IOException ignored) {}
         try { if (writer != null) writer.close(); } catch (IOException ignored) {}
         reader = null; writer = null;
@@ -119,6 +124,36 @@ public class GrimorioFilesPlugin extends Plugin {
     }
     private void requireSession(PluginCall call) throws IOException {
         if (session == null || !session.equals(call.getString("session"))) throw new IOException("Sessão de arquivo expirada.");
+    }
+    @PluginMethod
+    public synchronized void setLauncherIcon(PluginCall call){
+        String key=call.getString("theme","original");
+        String[] keys={"original","light","dark","parchment","graphite","ocean","forest"};
+        if(!Arrays.asList(keys).contains(key)){call.reject("Ícone inválido.");return;}
+        PackageManager pm=getContext().getPackageManager();
+        String pkg=getContext().getPackageName();
+        try{
+            ArrayList<PackageManager.ComponentEnabledSetting> changes=new ArrayList<>();
+            ComponentName selected=new ComponentName(pkg,pkg+".Launcher_"+key);
+            for(String item:keys){
+                ComponentName component=new ComponentName(pkg,pkg+".Launcher_"+item);
+                pm.getActivityInfo(component,PackageManager.MATCH_DISABLED_COMPONENTS);
+                int state=pm.getComponentEnabledSetting(component);
+                boolean enabled=state==PackageManager.COMPONENT_ENABLED_STATE_ENABLED||(state==PackageManager.COMPONENT_ENABLED_STATE_DEFAULT&&"original".equals(item));
+                if(enabled!=item.equals(key)&&Build.VERSION.SDK_INT>=33)changes.add(new PackageManager.ComponentEnabledSetting(component,item.equals(key)?PackageManager.COMPONENT_ENABLED_STATE_ENABLED:PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP));
+            }
+            if(Build.VERSION.SDK_INT>=33){if(!changes.isEmpty())pm.setComponentEnabledSettings(changes);}
+            else{
+                // Enable the replacement before removing any old launcher entry.
+                if(pm.getComponentEnabledSetting(selected)!=PackageManager.COMPONENT_ENABLED_STATE_ENABLED&&!("original".equals(key)&&pm.getComponentEnabledSetting(selected)==PackageManager.COMPONENT_ENABLED_STATE_DEFAULT))
+                    pm.setComponentEnabledSetting(selected,PackageManager.COMPONENT_ENABLED_STATE_ENABLED,PackageManager.DONT_KILL_APP);
+                for(String item:keys)if(!item.equals(key)){
+                    ComponentName component=new ComponentName(pkg,pkg+".Launcher_"+item);int state=pm.getComponentEnabledSetting(component);
+                    if(state==PackageManager.COMPONENT_ENABLED_STATE_ENABLED||(state==PackageManager.COMPONENT_ENABLED_STATE_DEFAULT&&"original".equals(item)))pm.setComponentEnabledSetting(component,PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP);
+                }
+            }
+            JSObject result=new JSObject();result.put("theme",key);call.resolve(result);
+        }catch(Exception e){call.reject("Não foi possível atualizar o ícone do Android.");}
     }
     @PluginMethod
     public void folderStatus(PluginCall call) {
@@ -376,6 +411,22 @@ public class GrimorioFilesPlugin extends Plugin {
         }catch(Exception e){clearSession();reject(call,e);}
     }
     @PluginMethod
+    public synchronized void addPdfFont(PluginCall call){
+        try{requireSession(call);}catch(Exception e){reject(call,e);return;}
+        try{
+            String id=call.getString("id"),data=call.getString("data");
+            if(pdf==null||pdfPage!=null||pdfPages!=0||id==null||!id.matches("GrimFont_[a-f0-9]{64}")||data==null||data.length()>6990510)throw new IOException("Fonte PDF inválida.");
+            if(pdfFonts.containsKey(id)){call.resolve();return;}
+            byte[] bytes=Base64.decode(data,Base64.DEFAULT);
+            if(bytes.length<12||bytes.length>5*1024*1024||pdfFontBytes+bytes.length>30L*1024*1024)throw new IOException("Fonte PDF acima do limite.");
+            StringBuilder digest=new StringBuilder("GrimFont_");for(byte b:MessageDigest.getInstance("SHA-256").digest(bytes))digest.append(String.format(Locale.ROOT,"%02x",b&255));
+            if(!id.equals(digest.toString()))throw new IOException("Identificação da fonte inválida.");
+            File font=File.createTempFile("grimorio-font-", ".sfnt",getContext().getCacheDir());pdfFontFiles.add(font);
+            try(FileOutputStream stream=new FileOutputStream(font)){stream.write(bytes);}
+            Typeface face=Typeface.createFromFile(font);pdfFonts.put(id,face);pdfFontBytes+=bytes.length;call.resolve();
+        }catch(Exception e){clearSession();reject(call,e);}
+    }
+    @PluginMethod
     public synchronized void startPdfPage(PluginCall call) {
         try{requireSession(call);}catch(Exception e){reject(call,e);return;}
         try{
@@ -400,7 +451,7 @@ public class GrimorioFilesPlugin extends Plugin {
                 else if("text".equals(kind)){
                     String value=o.getString("text");if(value.length()>5000)throw new IOException("Texto de página inválido.");
                     String family=o.optString("family","sans-serif");int style=(o.optBoolean("bold")?Typeface.BOLD:0)|(o.optBoolean("italic")?Typeface.ITALIC:0);
-                    paint.setTypeface(Typeface.create(family,style));paint.setTextSize(Math.max(1,number(o,"size")));paint.setColor(Color.parseColor(o.getString("color")));
+                    Typeface custom=pdfFonts.get(o.optString("fontId",""));if(!o.optString("fontId","").isEmpty()&&custom==null)throw new IOException("Fonte personalizada indisponível no PDF.");paint.setTypeface(custom==null?Typeface.create(family,style):Typeface.create(custom,style));paint.setTextSize(Math.max(1,number(o,"size")));paint.setColor(Color.parseColor(o.getString("color")));
                     paint.setUnderlineText(o.optBoolean("underline"));paint.setStrikeThruText(o.optBoolean("strike"));
                     float measured=paint.measureText(value);if(measured>0&&w>0)paint.setTextScaleX(Math.max(.4f,Math.min(2.5f,w/measured)));
                     pdfCanvas.drawText(value,x,number(o,"baseline"),paint);
