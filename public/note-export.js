@@ -88,7 +88,7 @@ function pdf(n){
   geometry=pageGeometry(format,screen);paper=d.paper.cloneNode(true);applyPdfAppearance(paper,d.paper,background);
   paper.style.setProperty('--pdf-w',geometry.width+'px');paper.style.setProperty('--pdf-h',geometry.height+'px');paper.style.setProperty('--pdf-m',geometry.margin+'px');stage.replaceChildren(paper);
   for(const b of controls.querySelectorAll('button')){const on=b.dataset.value===(b.dataset.pdfOption==='format'?format:background);b.setAttribute('aria-pressed',String(on));b.classList.toggle('is-current',on)}
-  status.textContent=(format==='screen'?'Largura e proporção da tela atual. Notas longas continuam em outras páginas.':'Página A4 '+(format==='landscape'?'na horizontal.':'na vertical.'))+(d.unavailable?' '+d.unavailable+' imagem(ns) indisponível(is).':'')+(android?' Salvar em Documents/Grimório.':' Baixar PDF respeita o formato escolhido.');
+  status.textContent=(format==='screen'?'Largura e proporção da tela atual. Notas longas continuam em outras páginas.':'Página A4 '+(format==='landscape'?'na horizontal.':'na vertical.'))+(d.unavailable?' '+d.unavailable+' imagem(ns) indisponível(is).':'')+(android?' Elementos inteiros são mantidos juntos. Tabelas longas quebram entre linhas. Salvar em Documents/Grimório.':' Baixar PDF respeita o formato escolhido.');
   const mm=x=>(x*25.4/96).toFixed(3)+'mm';
   style.textContent='@media print{@page{size:'+mm(geometry.width)+' '+mm(geometry.height)+';margin:'+mm(geometry.margin)+'}html.grim-export-print,body.grim-export-printing{background:'+paper.style.backgroundColor+'!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}body.grim-export-printing #grimNoteExport .grim-export-paper{width:'+mm(geometry.contentWidth)+'!important;max-width:none!important;min-height:0!important;transform:none!important;padding:0!important;background:'+paper.style.backgroundColor+'!important}body.grim-export-printing #grimNoteExport .grim-pdf-stage{width:auto!important;height:auto!important;margin:0!important}body.grim-export-printing #grimNoteExport .grim-pdf-options{display:none!important}}';
   fit();Promise.all([...paper.querySelectorAll('img')].map(waitImage)).then(fit)
@@ -107,33 +107,67 @@ async function svgImage(svg){const c=svg.cloneNode(true);c.setAttribute('xmlns',
 async function pngBytes(img,max=1800){if(!await waitImage(img))throw Error('Imagem não disponível');const w=img.naturalWidth,h=img.naturalHeight,ratio=Math.min(1,max/Math.max(w,h)),c=E('canvas');c.width=Math.max(1,Math.round(w*ratio));c.height=Math.max(1,Math.round(h*ratio));const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);const b=await new Promise(resolve=>c.toBlob(resolve,'image/png'));c.width=c.height=1;if(!b)throw Error('Imagem não pôde ser convertida');return {data:new Uint8Array(await b.arrayBuffer()),width:w,height:h}}
 const hex=c=>{const m=String(c||'').match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);return m?m.slice(1,4).map(v=>Math.min(255,+v).toString(16).padStart(2,'0')).join('').toUpperCase():'222222'};
 const visibleColor=c=>c&&!['transparent','rgba(0, 0, 0, 0)'].includes(c);
-function pageRects(root){const base=root.getBoundingClientRect(),ops=[],breaks=[],protect=[];const rect=r=>({x:r.left-base.left,y:r.top-base.top,w:r.width,h:r.height});
+// Work on the export clone only. Atomic blocks are never cropped by a page boundary.
+const atomicSelector='img,svg,figure,.note-webchart-block,[data-note-webchart],.editor-image-block,.illustrated-group,[data-photo-slot]';
+function fitPdfBlocks(root,geometry){
+ const limit=geometry.maxHeight-12,width=geometry.contentWidth;
+ for(const im of root.querySelectorAll('img,svg')){
+  const r=im.getBoundingClientRect();if(!r.width||!r.height)continue;
+  const ratio=Math.min(1,limit/r.height,width/r.width);
+  if(ratio<1){im.style.setProperty('width',r.width*ratio+'px','important');im.style.setProperty('height',r.height*ratio+'px','important');im.style.setProperty('max-width','100%','important');im.style.setProperty('max-height','none','important');im.style.objectFit='contain'}
+ }
+ const blocks=[...root.querySelectorAll('table,'+atomicSelector)].reverse();
+ for(const block of blocks){
+  if(block.matches('img,svg'))continue;
+  const r=block.getBoundingClientRect();if(!r.width||!r.height)continue;
+  let target=r.height;
+  if(block.matches('table')&&!block.querySelector('[rowspan]:not([rowspan="1"])')&&r.height>limit){
+   target=Math.max(1,...[...block.rows].map(row=>row.getBoundingClientRect().height+4));
+  }
+  const scale=Math.min(1,limit/target,width/r.width);
+  if(scale<1){block.style.zoom=String(scale*.995)}
+ }
+}
+function pageRects(root,geometry){const base=root.getBoundingClientRect(),ops=[],breaks=[],protect=[];const rect=r=>({x:r.left-base.left,y:r.top-base.top,w:r.width,h:r.height});
  function walk(el){const c=getComputedStyle(el);if(c.display==='none'||c.visibility==='hidden')return;const box=rect(el.getBoundingClientRect());if(!box.w&&!box.h)return;
+ let zoom=1;for(let node=el;node&&node!==root;node=node.parentElement){const value=parseFloat(getComputedStyle(node).zoom);if(Number.isFinite(value)&&value>0)zoom*=value}
+ const fontSize=(parseFloat(c.fontSize)||15)*zoom,font=c.fontStyle+' '+c.fontWeight+' '+fontSize+'px '+c.fontFamily;
+ const maxHeight=geometry?.maxHeight||Infinity,atomic=el.matches(atomicSelector)||el.matches('tr')||el.matches('table')&&box.h<=maxHeight;
+ if(atomic&&box.h<=maxHeight){protect.push([box.y,box.y+box.h]);breaks.push(box.y,box.y+box.h)}
+ if((el.matches('img,svg')||el.matches('tr'))&&box.h>maxHeight+0.1)throw Error('Um elemento excede a área útil da página. Escolha A4 retrato ou reduza o elemento.');
  if(visibleColor(c.backgroundColor))ops.push({kind:'rect',...box,fill:c.backgroundColor});
- for(const side of ['Top','Right','Bottom','Left']){const v=parseFloat(c['border'+side+'Width']);if(v&&c['border'+side+'Style']!=='none'){const b={...box};if(side==='Top')b.h=v;else if(side==='Bottom'){b.y+=b.h-v;b.h=v}else if(side==='Left')b.w=v;else{b.x+=b.w-v;b.w=v}ops.push({kind:'rect',...b,fill:c['border'+side+'Color']})}}
+ for(const side of ['Top','Right','Bottom','Left']){const v=parseFloat(c['border'+side+'Width'])*zoom;if(v&&c['border'+side+'Style']!=='none'){const b={...box};if(side==='Top')b.h=v;else if(side==='Bottom'){b.y+=b.h-v;b.h=v}else if(side==='Left')b.w=v;else{b.x+=b.w-v;b.w=v}ops.push({kind:'rect',...b,fill:c['border'+side+'Color']})}}
  if(el.tagName==='IMG'){ops.push({kind:'image',...box,el});protect.push([box.y,box.y+box.h]);return}
  if(el.tagName.toUpperCase()==='SVG'){ops.push({kind:'svg',...box,el});protect.push([box.y,box.y+box.h]);return}
- if(el.tagName==='LI'){const list=el.parentElement,ordered=list?.tagName==='OL',n=[...list.children].indexOf(el)+1;ops.push({kind:'text',x:box.x-17,y:box.y,w:17,h:parseFloat(c.lineHeight)||20,text:ordered?n+'.':'•',font:c.fontStyle+' '+c.fontWeight+' '+c.fontSize+' '+c.fontFamily,color:c.color,sz:parseFloat(c.fontSize)||15})}
- for(const n of el.childNodes){if(n.nodeType===1){walk(n);continue}if(n.nodeType!==3||!n.data)continue;const r=document.createRange(),data=n.data;const re=/\S+|[^\S\n]+/gu;let m;while(m=re.exec(data)){r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const rs=[...r.getClientRects()];if(rs.length<=1){if(!rs.length||!m[0].trim())continue;const b=rect(rs[0]);if(b.w&&b.h){ops.push({kind:'text',...b,text:m[0],font:c.fontStyle+' '+c.fontWeight+' '+c.fontSize+' '+c.fontFamily,color:c.color,sz:parseFloat(c.fontSize)||15,deco:c.textDecorationLine});breaks.push(b.y+b.h);protect.push([b.y,b.y+b.h])}}
- else{let i=m.index;for(const ch of m[0]){const len=ch.length;r.setStart(n,i);r.setEnd(n,i+len);const b=rect(r.getBoundingClientRect());if(ch.trim()&&b.w&&b.h){ops.push({kind:'text',...b,text:ch,font:c.fontStyle+' '+c.fontWeight+' '+c.fontSize+' '+c.fontFamily,color:c.color,sz:parseFloat(c.fontSize)||15,deco:c.textDecorationLine});breaks.push(b.y+b.h);protect.push([b.y,b.y+b.h])}i+=len}}}}
+ if(el.tagName==='LI'){const list=el.parentElement,ordered=list?.tagName==='OL',n=[...list.children].indexOf(el)+1;ops.push({kind:'text',x:box.x-17,y:box.y,w:17,h:parseFloat(c.lineHeight)||20,text:ordered?n+'.':'•',font,color:c.color,sz:fontSize})}
+ for(const n of el.childNodes){if(n.nodeType===1){walk(n);continue}if(n.nodeType!==3||!n.data)continue;const r=document.createRange(),data=n.data;const re=/\S+|[^\S\n]+/gu;let m;while(m=re.exec(data)){r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const rs=[...r.getClientRects()];if(rs.length<=1){if(!rs.length||!m[0].trim())continue;const b=rect(rs[0]);if(b.w&&b.h){ops.push({kind:'text',...b,text:m[0],font,color:c.color,sz:fontSize,deco:c.textDecorationLine});breaks.push(b.y+b.h);protect.push([b.y,b.y+b.h])}}
+ else{let i=m.index;for(const ch of m[0]){const len=ch.length;r.setStart(n,i);r.setEnd(n,i+len);const b=rect(r.getBoundingClientRect());if(ch.trim()&&b.w&&b.h){ops.push({kind:'text',...b,text:ch,font,color:c.color,sz:fontSize,deco:c.textDecorationLine});breaks.push(b.y+b.h);protect.push([b.y,b.y+b.h])}i+=len}}}}
  if(/^(P|DIV|H[1-6]|TR|LI|TABLE|BLOCKQUOTE|FIGURE)$/.test(el.tagName))breaks.push(box.y+box.h)
  }walk(root);return {ops,breaks,protect,height:Math.ceil(base.height),width:base.width}}
 // Android output uses PdfDocument; the WebView supplies only layout and image assets.
 function nativeColor(value,ctx,cache){const key=value||'#222222';if(cache.has(key))return cache.get(key);ctx.fillStyle='#222222';ctx.fillStyle=key;const c=ctx.fillStyle,result=/^#[0-9a-f]{6}$/i.test(c)?c:'#'+hex(c);if(cache.size<512)cache.set(key,result);return result}
 function fontFamily(font){const family=String(font||'').replace(/^.*?\b[\d.]+px\s*/,'').toLowerCase();if(/monospace|courier|consolas/.test(family))return 'monospace';if(/sans|arial|roboto|helvetica|verdana|tahoma|calibri/.test(family))return 'sans-serif';if(/serif|georgia|times|cinzel|garamond|palatino/.test(family))return 'serif';return 'sans-serif'}
 function encodeImage(bytes){let text='';for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(text)}
-function pageEnd(p,y,maxHeight){let end=Math.min(p.height,y+maxHeight);if(end<p.height){const candidates=p.breaks.filter(b=>b>=y+maxHeight*.6&&b<=end&&!p.protect.some(([a,z])=>a<b-1&&z>b+1));if(candidates.length)end=Math.max(...candidates);else{const crossing=p.protect.filter(([a,z])=>a<end&&z>end&&a>y+maxHeight*.25);if(crossing.length)end=Math.min(...crossing.map(x=>x[0]))}}return end>y?end:Math.min(p.height,y+maxHeight)}
+function pageEnd(p,y,maxHeight){
+ const end=Math.min(Math.max(1,p.height),y+maxHeight);if(end>=p.height)return end;
+ // Retreat to the earliest intersected protected element, even if the page becomes mostly blank.
+ // Repeat because a table, caption, or a text line can overlap that new boundary.
+ let boundary=end,changed=true;while(changed){changed=false;for(const [a,z] of p.protect){if(a<boundary-.0001&&z>boundary+.0001){if(a<=y+.0001)throw Error('Não há uma quebra segura para este elemento. Reduza-o ou altere a orientação da página.');boundary=a;changed=true}}}
+ if(boundary<end)return boundary;
+ const safe=p.breaks.filter(b=>b>y+maxHeight*.6&&b<=end&&!p.protect.some(([a,z])=>a<b-.0001&&z>b+.0001));
+ return safe.length?Math.max(...safe):end
+}
 async function nativePdf(paper,geometry,writer){
  const {host,clone}=offscreen(paper,geometry.contentWidth);clone.style.transform='none';clone.style.minHeight='0';
  try{
   await document.fonts?.ready;await Promise.all([...clone.querySelectorAll('img')].map(waitImage));
-  for(const im of clone.querySelectorAll('img')){im.style.maxHeight=Math.max(60,geometry.maxHeight-20)+'px';im.style.objectFit='contain'}
-  const p=pageRects(clone);if(p.height>160000)throw Error('Documento muito longo para PDF');
+  fitPdfBlocks(clone,geometry);
+  const p=pageRects(clone,geometry);if(p.height>160000)throw Error('Documento muito longo para PDF');
   const canvas=E('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d'),colors=new Map(),background=nativeColor(paperColor(clone),ctx,colors),width=geometry.width,height=geometry.height,margin=geometry.margin;
   let y=0,count=0;const total=Math.max(1,p.height);
   while(y<total){
    if(++count>180)throw Error('Limite de 180 páginas atingido');
-   const end=Math.max(y+1,pageEnd(p,y,geometry.maxHeight));
+   const end=pageEnd(p,y,geometry.maxHeight);
    await writer.startPage({width,height,margin,contentHeight:end-y,background});
    let ops=[];const flush=async()=>{if(ops.length){const batch=ops;ops=[];await writer.draw(batch)}};
    for(const o of p.ops){
@@ -156,8 +190,8 @@ async function nativePdf(paper,geometry,writer){
 }
 function pdfFromJpegs(pages,geometry=pageGeometry('a4')){const pw=(geometry.width*.75).toFixed(3),ph=(geometry.height*.75).toFixed(3);const enc=new TextEncoder(),parts=[],offsets=[0];let size=0;const append=v=>{const b=typeof v==='string'?enc.encode(v):v;parts.push(b);size+=b.length};const obj=(i,body)=>{offsets[i]=size;append(i+' 0 obj\n');if(Array.isArray(body)){for(const v of body)append(v)}else append(body);append('\nendobj\n')};append('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>');pages.forEach((p,i)=>{const a=3+i*3,b=a+1,c=a+2;obj(a,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 '+b+' 0 R >> >> /Contents '+c+' 0 R >>');obj(b,['<< /Type /XObject /Subtype /Image /Width '+p.width+' /Height '+p.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.bytes.length+' >>\nstream\n',p.bytes,'\nendstream']);const stream='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q\n';obj(c,'<< /Length '+enc.encode(stream).length+' >>\nstream\n'+stream+'endstream')});const xref=size;append('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');for(let i=1;i<offsets.length;i++)append(String(offsets[i]).padStart(10,'0')+' 00000 n \n');append('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
 async function rasterPdf(paper,geometry=pageGeometry('a4')){
- const {host,clone}=offscreen(paper,geometry.contentWidth);clone.style.transform='none';clone.style.minHeight='0';try{await document.fonts?.ready;await Promise.all([...clone.querySelectorAll('img')].map(waitImage));const maxHeight=geometry.maxHeight;for(const im of clone.querySelectorAll('img')){im.style.maxHeight=Math.max(60,maxHeight-20)+'px';im.style.objectFit='contain'}const p=pageRects(clone);if(p.height>160000)throw Error('Documento muito longo para PDF direto');for(const op of p.ops)if(op.kind==='svg'){try{op.el=await svgImage(op.el);op.kind='image'}catch(_){op.kind='text';op.text='[Gráfico indisponível]';op.font='14px Arial';op.color='#333';op.sz=14}}
- const pages=[];let y=0;const margin=geometry.margin,w=geometry.width,h=geometry.height,scale=Math.min(2,2000/Math.max(w,h));while(y<Math.max(1,p.height)){if(pages.length>=180)throw Error('Limite de páginas atingido');let end=Math.min(p.height,y+maxHeight);if(end<p.height){const candidates=p.breaks.filter(b=>b>=y+maxHeight*.6&&b<=end&&!p.protect.some(([a,z])=>a<b-1&&z>b+1));if(candidates.length)end=Math.max(...candidates);else{const crossing=p.protect.filter(([a,z])=>a<end&&z>end&&a>y+maxHeight*.25);if(crossing.length)end=Math.min(...crossing.map(x=>x[0]))}}if(end<=y)end=Math.min(p.height,y+maxHeight);
+ const {host,clone}=offscreen(paper,geometry.contentWidth);clone.style.transform='none';clone.style.minHeight='0';try{await document.fonts?.ready;await Promise.all([...clone.querySelectorAll('img')].map(waitImage));const maxHeight=geometry.maxHeight;fitPdfBlocks(clone,geometry);const p=pageRects(clone,geometry);if(p.height>160000)throw Error('Documento muito longo para PDF direto');for(const op of p.ops)if(op.kind==='svg'){try{op.el=await svgImage(op.el);op.kind='image'}catch(_){op.kind='text';op.text='[Gráfico indisponível]';op.font='14px Arial';op.color='#333';op.sz=14}}
+ const pages=[];let y=0;const margin=geometry.margin,w=geometry.width,h=geometry.height,scale=Math.min(2,2000/Math.max(w,h));while(y<Math.max(1,p.height)){if(pages.length>=180)throw Error('Limite de páginas atingido');const end=pageEnd(p,y,maxHeight);
  const c=E('canvas');c.width=Math.round(w*scale);c.height=Math.round(h*scale);const ctx=c.getContext('2d',{alpha:false});if(!ctx)throw Error('Memória insuficiente');ctx.scale(scale,scale);ctx.fillStyle=paperColor(clone);ctx.fillRect(0,0,w,h);ctx.save();ctx.beginPath();ctx.rect(margin,margin,p.width,Math.max(1,end-y));ctx.clip();ctx.translate(margin,margin-y);
  for(const o of p.ops){if(o.y+o.h<y||o.y>end)continue;if(o.kind==='rect'){ctx.fillStyle=o.fill;ctx.fillRect(o.x,o.y,o.w,o.h)}else if(o.kind==='image'){if(o.el.naturalWidth)ctx.drawImage(o.el,o.x,o.y,o.w,o.h)}else if(o.kind==='text'){ctx.font=o.font;ctx.fillStyle=o.color;ctx.textBaseline='alphabetic';const metrics=ctx.measureText(o.text),baseline=o.y+(o.h-(metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent||o.sz))/2+(metrics.actualBoundingBoxAscent||o.sz*.8);ctx.fillText(o.text,o.x,baseline);if(o.deco?.includes('underline')||o.deco?.includes('line-through')){ctx.fillRect(o.x,baseline+(o.deco.includes('underline')?2:-o.sz*.35),o.w,Math.max(.7,o.sz*.05))}}}
  ctx.restore();const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.9));const width=c.width,height=c.height;c.width=c.height=1;if(!blob)throw Error('Não foi possível montar a página');pages.push({width,height,bytes:new Uint8Array(await blob.arrayBuffer())});if(end>=p.height)break;y=end;await new Promise(resolve=>setTimeout(resolve,0))}
@@ -175,5 +209,5 @@ async function docxBlob(n){
  files.push({name:'[Content_Types].xml',data:xml+'<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'},{name:'_rels/.rels',data:xml+'<Relationships xmlns="'+ns+'package/2006/relationships"><Relationship Id="rId1" Type="'+ns+'officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},{name:'word/document.xml',data:documentXml},{name:'word/_rels/document.xml.rels',data:xml+'<Relationships xmlns="'+ns+'package/2006/relationships">'+rels.join('')+'</Relationships>'});return {blob:makeStoredZip(files),unavailable:d.unavailable};
  }finally{host.remove()}}
 async function docx(n){const d=await docxBlob(n),saved=await downloadNoteFile(fileName(n)+'.docx',d.blob,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');if(d.unavailable)toast(d.unavailable+' imagem(ns) indisponível(is) foram sinalizadas.',4500,'info');return saved}
-window.GrimorioRichExport={pdf,docx,html,test:{prepare,nativePdf,rasterPdf,docxBlob,htmlString,pageGeometry,screenGeometry,applyPdfAppearance}};
+window.GrimorioRichExport={pdf,docx,html,test:{prepare,nativePdf,pageEnd,rasterPdf,docxBlob,htmlString,pageGeometry,screenGeometry,applyPdfAppearance}};
 })();

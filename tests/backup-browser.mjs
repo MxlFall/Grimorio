@@ -414,6 +414,22 @@ try{
   assert.ok(result.count>1);assert.equal(result.count,result.finished);assert.ok(result.first.width<result.first.height);assert.equal(result.first.background,'#ffffff');assert.ok(result.text.includes('Título'));assert.ok(result.text.includes('copiável'));assert.ok(result.image);assert.ok(result.rect);assert.deepEqual(result.zip,[80,75,3,4]);
  });
  console.log("PASS: PDF A4 multipágina, texto, tabelas, imagens e DOCX");
+ // A large image must move to the next page even when it begins near the top.
+ await session(async page=>{
+  const result=await page.evaluate(async()=>{
+   const api=GrimorioRichExport.test,g=api.pageGeometry('a4');
+   const canvas=document.createElement('canvas');canvas.width=600;canvas.height=1050;canvas.getContext('2d').fillRect(0,0,600,1050);
+   const note={id:'audit-safe-pdf',title:'Proteção',contentHtml:'<p>Antes da imagem</p><img style="width:600px;height:1050px" src="'+canvas.toDataURL()+'"><p>Depois da imagem</p><div style="height:750px">Espaço</div><table><tbody>'+Array.from({length:5},(_,i)=>'<tr><td style="height:65px">Linha '+i+'</td></tr>').join('')+'</tbody></table><p>Fim</p>'};
+   const d=await api.prepare(note),pages=[];let current;
+   await api.nativePdf(d.paper,g,{startPage:async p=>{current={p,ops:[]};pages.push(current)},draw:async ops=>current.ops.push(...ops),endPage:async()=>{}});
+   const images=pages.flatMap(({p,ops})=>ops.filter(o=>o.kind==='image').map(o=>({top:o.y,bottom:o.y+o.h,limit:p.contentHeight})));
+   const tablePages=pages.filter(({ops})=>ops.some(o=>o.kind==='text'&&o.text==='Linha')).length;
+   const early=api.pageEnd({height:2000,breaks:[],protect:[[100,1050]]},0,1000);
+   return {images,tablePages,early};
+  });
+  assert.equal(result.images.length,1);assert.ok(result.images[0].top>=-.01);assert.ok(result.images[0].bottom<=result.images[0].limit+.01);assert.equal(result.tablePages,1);assert.equal(result.early,100);
+ });
+ console.log("PASS: proteção de imagens, tabelas e quebra antecipada");
  // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
  await session(async page=>{
   await page.evaluate(()=>{
