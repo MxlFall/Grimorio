@@ -8,6 +8,16 @@ import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.pdf.PdfDocument;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.provider.DocumentsContract;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
@@ -25,7 +35,8 @@ import java.util.*;
 @CapacitorPlugin(name = "GrimorioFiles")
 public class GrimorioFilesPlugin extends Plugin {
     private static final String AUTHORITY = "com.android.externalstorage.documents";
-    private static final String DIRECTORY = "primary:Documents/Grimório";
+    private static final String DOCUMENTS = "primary:Documents";
+    private static final String DIRECTORY = DOCUMENTS + "/Grimório";
     private static final String PREF = "grimorio-local-backup";
     private static final int GRANT = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
     private static final int CHUNK = 192 * 1024;
@@ -38,12 +49,17 @@ public class GrimorioFilesPlugin extends Plugin {
     private InputStream reader;
     private long count, expected;
     private boolean pickerOpen;
+    private PdfDocument pdf;
+    private PdfDocument.Page pdfPage;
+    private Canvas pdfCanvas;
+    private int pdfPages;
+    private final List<Bitmap> pdfBitmaps = new ArrayList<>();
     
     private ContentResolver resolver() { return getContext().getContentResolver(); }
     private boolean validFolder(Uri uri) {
         try {
             return uri != null && "content".equals(uri.getScheme()) && AUTHORITY.equals(uri.getAuthority())
-                && DocumentsContract.isTreeUri(uri) && DIRECTORY.equals(DocumentsContract.getTreeDocumentId(uri));
+                && DocumentsContract.isTreeUri(uri) && (DIRECTORY.equals(DocumentsContract.getTreeDocumentId(uri)) || DOCUMENTS.equals(DocumentsContract.getTreeDocumentId(uri)));
         } catch (Exception e) { return false; }
     }
     private Uri authorizedFolder() {
@@ -58,8 +74,29 @@ public class GrimorioFilesPlugin extends Plugin {
     }
     private Uri requireFolder() throws IOException {
         Uri uri = authorizedFolder();
-        if (uri == null) throw new IOException("Autorize a pasta Documents/Grimório primeiro.");
+        if (uri == null) throw new IOException("Autorize Documents ou a pasta Documents/Grimório primeiro.");
+        ensureDirectory(uri);
         return uri;
+    }
+    private boolean isDirectory(Uri uri) {
+        try(Cursor c=resolver().query(uri,new String[]{DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
+            return c!=null&&c.moveToFirst()&&DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(0));
+        }catch(Exception e){return false;}
+    }
+    private void ensureDirectory(Uri treeUri) throws IOException {
+        if(isDirectory(directoryDocument(treeUri)))return;
+        if(!DOCUMENTS.equals(DocumentsContract.getTreeDocumentId(treeUri)))throw new IOException("A pasta Grimório não existe mais. Autorize Documents novamente.");
+        Uri parent=DocumentsContract.buildDocumentUriUsingTree(treeUri,DOCUMENTS);
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(treeUri,DOCUMENTS);
+        try(Cursor c=resolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
+            if(c==null)throw new IOException("Não foi possível consultar Documents.");
+            while(c.moveToNext())if("Grimório".equals(c.getString(1))){
+                if(!DIRECTORY.equals(c.getString(0))||!DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))throw new IOException("Já existe um arquivo chamado Grimório em Documents.");
+                return;
+            }
+        }
+        Uri created=DocumentsContract.createDocument(resolver(),parent,DocumentsContract.Document.MIME_TYPE_DIR,"Grimório");
+        if(created==null||!DIRECTORY.equals(DocumentsContract.getDocumentId(created))||!isDirectory(directoryDocument(treeUri)))throw new IOException("Não foi possível criar Documents/Grimório.");
     }
     private Uri directoryDocument(Uri uri) {
         return DocumentsContract.buildDocumentUriUsingTree(uri, DIRECTORY);
@@ -72,6 +109,8 @@ public class GrimorioFilesPlugin extends Plugin {
         return true;
     }
     private synchronized void clearSession() {
+        if(pdf!=null){try{if(pdfPage!=null)pdf.finishPage(pdfPage);}catch(Exception ignored){}try{pdf.close();}catch(Exception ignored){}}
+        pdf=null;pdfPage=null;pdfCanvas=null;pdfPages=0;pdfBitmaps.clear();
         try { if (reader != null) reader.close(); } catch (IOException ignored) {}
         try { if (writer != null) writer.close(); } catch (IOException ignored) {}
         reader = null; writer = null;
@@ -83,7 +122,9 @@ public class GrimorioFilesPlugin extends Plugin {
     }
     @PluginMethod
     public void folderStatus(PluginCall call) {
-        JSObject result = new JSObject(); result.put("authorized", authorizedFolder() != null);
+        boolean authorized=false;
+        Uri folder=authorizedFolder();if(folder!=null)try{ensureDirectory(folder);authorized=true;}catch(Exception ignored){}
+        JSObject result = new JSObject(); result.put("authorized", authorized);
         result.put("path", "Documents/Grimório"); call.resolve(result);
     }
     @PluginMethod
@@ -107,12 +148,13 @@ public class GrimorioFilesPlugin extends Plugin {
         }
         Uri uri = result.getData().getData();
         if (!validFolder(uri)) {
-            call.reject("Selecione a pasta Grimório dentro de Documents, no armazenamento interno. Crie-a no seletor se necessário.", "WRONG_FOLDER"); return;
+            call.reject("Selecione Documents ou Documents/Grimório no armazenamento interno.", "WRONG_FOLDER"); return;
         }
         try {
             int flags = result.getData().getFlags() & GRANT;
             if (flags != GRANT) throw new IOException("A pasta precisa permitir leitura e gravação.");
             resolver().takePersistableUriPermission(uri, flags);
+            ensureDirectory(uri);
             if (!getContext().getSharedPreferences(PREF, 0).edit().putString("folder", uri.toString()).commit())
                 throw new IOException("Não foi possível guardar a autorização da pasta.");
             folderStatus(call);
@@ -132,7 +174,7 @@ public class GrimorioFilesPlugin extends Plugin {
             while (c.moveToNext()) {
                 String id = c.getString(0), label = c.getString(1);
                 if (id == null || label == null || !id.startsWith(DIRECTORY + "/") || id.substring(DIRECTORY.length()+1).contains("/")
-                    || !label.toLowerCase(Locale.ROOT).endsWith(".json") || DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(4))) continue;
+                    || !label.toLowerCase(Locale.ROOT).endsWith(".json") || label.toLowerCase(Locale.ROOT).endsWith(".grimorio-nota.json") || label.toLowerCase(Locale.ROOT).matches(".* \\{(nota|matriz|ficha)\\} \\[.*\\] .*\\.json") || DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(4))) continue;
                 files.add(new Backup(id,label,c.isNull(2)?-1:c.getLong(2),c.isNull(3)?0:c.getLong(3)));
             }
         }
@@ -265,7 +307,7 @@ public class GrimorioFilesPlugin extends Plugin {
         try { requireSession(call); } catch(Exception e) { reject(call,e);return; }
         try {
             String encoded=call.getString("data");
-            if(writer==null||encoded==null||encoded.length()>CHUNK*4/3+8)throw new IOException("Bloco inválido.");
+            if(pdf!=null||writer==null||encoded==null||encoded.length()>CHUNK*4/3+8)throw new IOException("Bloco inválido.");
             byte[] bytes=Base64.decode(encoded,Base64.DEFAULT);
             if(bytes.length==0||bytes.length>CHUNK||count+bytes.length>expected)throw new IOException("Tamanho de bloco inválido.");
             writer.write(bytes);count+=bytes.length;call.resolve();
@@ -279,22 +321,6 @@ public class GrimorioFilesPlugin extends Plugin {
             if(size!=expected)throw new IOException("O arquivo gravado está incompleto.");
             return md.digest();
         }
-    }
-    private Uri exportDirectory(Uri folder) throws IOException {
-        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,DIRECTORY);
-        try(Cursor c=resolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
-            if(c==null)throw new IOException("Não foi possível consultar a pasta de exportações.");
-            while(c.moveToNext()){
-                if("Exportações".equals(c.getString(1))){
-                    String id=c.getString(0);
-                    if(!(DIRECTORY+"/Exportações").equals(id)||!DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))throw new IOException("Já existe um arquivo chamado Exportações.");
-                    return DocumentsContract.buildDocumentUriUsingTree(folder,id);
-                }
-            }
-        }
-        Uri created=DocumentsContract.createDocument(resolver(),directoryDocument(folder),DocumentsContract.Document.MIME_TYPE_DIR,"Exportações");
-        if(created==null||!(DIRECTORY+"/Exportações").equals(DocumentsContract.getDocumentId(created)))throw new IOException("Não foi possível criar a pasta Exportações.");
-        return created;
     }
     private Set<String> namesIn(Uri folder,Uri directory) throws IOException {
         Set<String> result=new HashSet<>();
@@ -310,11 +336,11 @@ public class GrimorioFilesPlugin extends Plugin {
         try { requireSession(call); } catch(Exception e) { reject(call,e);return; }
         Uri partial=null;
         try {
-            if(writer==null||count!=expected)throw new IOException("Backup incompleto.");
+            if(pdf!=null||writer==null||count!=expected)throw new IOException("Arquivo incompleto.");
             writer.flush();writer.getFD().sync();writer.close();writer=null;
             byte[] hash=digest(new FileInputStream(temporary));
             String finalName=name;
-            Uri destination=exporting?exportDirectory(tree):directoryDocument(tree);
+            Uri destination=directoryDocument(tree);
             Set<String> existing=namesIn(tree,destination);
             if(existing.contains(finalName.toLowerCase(Locale.ROOT))){int dot=name.lastIndexOf('.');finalName=name.substring(0,dot)+" - "+UUID.randomUUID().toString().substring(0,8)+name.substring(dot);}
             partial=DocumentsContract.createDocument(resolver(),destination,"application/octet-stream","grimorio-"+UUID.randomUUID()+".part");
@@ -331,11 +357,77 @@ public class GrimorioFilesPlugin extends Plugin {
             try(Cursor c=resolver().query(complete,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
                 if(c!=null&&c.moveToFirst()&&c.getString(0)!=null)actual=c.getString(0);
             }catch(Exception ignored){}
-            JSObject result=new JSObject();result.put("name",actual);result.put("path","Documents/Grimório/"+(exporting?"Exportações/":"")+actual);clearSession();call.resolve(result);
+            JSObject result=new JSObject();result.put("name",actual);result.put("path","Documents/Grimório/"+actual);clearSession();call.resolve(result);
         } catch(Exception e){
             if(partial!=null)try{DocumentsContract.deleteDocument(resolver(),partial);}catch(Exception ignored){}
             clearSession();reject(call,e);
         }
+    }
+    // Standard Android PDF document: text and shapes are written directly, not as full-page JPEGs.
+    @PluginMethod
+    public synchronized void beginPdf(PluginCall call) {
+        if(!available(call))return;
+        try {
+            Uri folder=requireFolder();String requested=call.getString("name");
+            if(requested==null||requested.length()>180||!requested.toLowerCase(Locale.ROOT).endsWith(".pdf")||requested.contains("/")||requested.contains("\\")||requested.indexOf(0)>=0)throw new IOException("Nome de PDF inválido.");
+            temporary=File.createTempFile("grimorio-pdf-", ".part",getContext().getCacheDir());
+            writer=new FileOutputStream(temporary);session=UUID.randomUUID().toString();tree=folder;name=requested;exporting=true;pdf=new PdfDocument();pdfPages=0;
+            JSObject result=new JSObject();result.put("session",session);call.resolve(result);
+        }catch(Exception e){clearSession();reject(call,e);}
+    }
+    @PluginMethod
+    public synchronized void startPdfPage(PluginCall call) {
+        try{requireSession(call);}catch(Exception e){reject(call,e);return;}
+        try{
+            if(pdf==null||pdfPage!=null||pdfPages>=180)throw new IOException("Página PDF inválida.");
+            float w=call.getFloat("width",0f),h=call.getFloat("height",0f),m=call.getFloat("margin",0f),height=call.getFloat("contentHeight",0f);
+            if(!Float.isFinite(w)||!Float.isFinite(h)||!Float.isFinite(m)||!Float.isFinite(height)||w<500||w>1600||h<500||h>1600||m<0||2*m>=Math.min(w,h)||height<=0||height>h-2*m+1)throw new IOException("Dimensões PDF inválidas.");
+            pdfPage=pdf.startPage(new PdfDocument.PageInfo.Builder(Math.round(w*.75f),Math.round(h*.75f),++pdfPages).create());
+            pdfCanvas=pdfPage.getCanvas();pdfCanvas.drawColor(Color.parseColor(call.getString("background","#FFFFFF")));pdfCanvas.scale(.75f,.75f);
+            pdfCanvas.clipRect(m,m,w-m,m+height);pdfCanvas.translate(m,m);call.resolve();
+        }catch(Exception e){clearSession();reject(call,e);}
+    }
+    private float number(JSONObject o,String key)throws Exception{double v=o.getDouble(key);if(!Double.isFinite(v)||Math.abs(v)>200000)throw new IOException("Coordenada inválida.");return (float)v;}
+    @PluginMethod
+    public synchronized void drawPdf(PluginCall call){
+        try{requireSession(call);}catch(Exception e){reject(call,e);return;}
+        try{
+            JSONArray ops=call.getArray("ops");if(pdfCanvas==null||ops==null||ops.length()>300)throw new IOException("Conteúdo de página inválido.");
+            for(int i=0;i<ops.length();i++){
+                JSONObject o=ops.getJSONObject(i);String kind=o.getString("kind");float x=number(o,"x"),y=number(o,"y"),w=number(o,"w"),h=number(o,"h");
+                Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+                if("rect".equals(kind)){paint.setColor(Color.parseColor(o.getString("color")));pdfCanvas.drawRect(x,y,x+w,y+h,paint);}
+                else if("text".equals(kind)){
+                    String value=o.getString("text");if(value.length()>5000)throw new IOException("Texto de página inválido.");
+                    String family=o.optString("family","sans-serif");int style=(o.optBoolean("bold")?Typeface.BOLD:0)|(o.optBoolean("italic")?Typeface.ITALIC:0);
+                    paint.setTypeface(Typeface.create(family,style));paint.setTextSize(Math.max(1,number(o,"size")));paint.setColor(Color.parseColor(o.getString("color")));
+                    paint.setUnderlineText(o.optBoolean("underline"));paint.setStrikeThruText(o.optBoolean("strike"));
+                    float measured=paint.measureText(value);if(measured>0&&w>0)paint.setTextScaleX(Math.max(.4f,Math.min(2.5f,w/measured)));
+                    pdfCanvas.drawText(value,x,number(o,"baseline"),paint);
+                }else if("image".equals(kind)){
+                    String data=o.getString("data");if(data.length()>12*1024*1024)throw new IOException("Imagem muito grande para uma página PDF.");
+                    byte[] bytes=Base64.decode(data,Base64.DEFAULT);Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length);
+                    if(bitmap==null)throw new IOException("Não foi possível decodificar uma imagem do PDF.");
+                    pdfBitmaps.add(bitmap);pdfCanvas.drawBitmap(bitmap,null,new RectF(x,y,x+w,y+h),paint);
+                }else throw new IOException("Elemento PDF inválido.");
+            }call.resolve();
+        }catch(Exception e){clearSession();reject(call,e);}
+    }
+    @PluginMethod
+    public synchronized void endPdfPage(PluginCall call){
+        try{requireSession(call);}catch(Exception e){reject(call,e);return;}
+        try{if(pdf==null||pdfPage==null)throw new IOException("Nenhuma página aberta.");pdf.finishPage(pdfPage);pdfPage=null;pdfCanvas=null;pdfBitmaps.clear();call.resolve();}
+        catch(Exception e){clearSession();reject(call,e);}
+    }
+    @PluginMethod
+    public synchronized void finishPdf(PluginCall call){
+        try{requireSession(call);}catch(Exception e){reject(call,e);return;}
+        try{
+            if(pdf==null||pdfPage!=null||pdfPages<1)throw new IOException("PDF incompleto.");
+            pdf.writeTo(writer);pdf.close();pdf=null;writer.flush();expected=count=temporary.length();
+            if(expected<=0||expected>LIMIT)throw new IOException("PDF inválido ou acima de 300 MB.");
+            finishWrite(call);
+        }catch(Exception e){clearSession();reject(call,e);}
     }
     @PluginMethod
     public synchronized void cancel(PluginCall call) {

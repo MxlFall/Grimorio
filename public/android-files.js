@@ -40,6 +40,21 @@ async function pickBackup(online=false,id=null){
   }finally{if(session)try{await api.cancel({session})}catch(_){}}
  })
 }
+async function savePdf(name,generate){
+ const safe=String(name||'nota.pdf').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim();
+ return operation(async api=>{
+  await ensureFolder(api);let session=null;
+  try{
+   ({session}=await api.beginPdf({name:safe}));
+   await generate({
+    startPage:page=>api.startPdfPage({session,...page}),
+    draw:ops=>api.drawPdf({session,ops}),
+    endPage:()=>api.endPdfPage({session})
+   });
+   return await api.finishPdf({session});
+  }finally{if(session)try{await api.cancel({session})}catch(_){}}
+ })
+}
 async function download(blob,name){
  const safe=String(name||'arquivo').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim();
  if(isAndroid())return await saveBackup(blob,safe,true);
@@ -47,5 +62,5 @@ async function download(blob,name){
 }
 async function listBackups(){return operation(async api=>{await ensureFolder(api);return (await api.listBackups()).files||[]})}
 async function deleteBackup(file){return operation(async api=>{await ensureFolder(api);return api.deleteBackup({id:file.id,name:file.name,modified:String(file.modified),size:String(file.size)})})}
-window.GrimorioAndroidFiles={isAndroid,chooseFolder,saveBackup,download,pickBackup,pickOnlineBackup:()=>pickBackup(true),listBackups,readBackup:id=>pickBackup(false,id),deleteBackup};
+window.GrimorioAndroidFiles={isAndroid,chooseFolder,saveBackup,savePdf,download,pickBackup,pickOnlineBackup:()=>pickBackup(true),listBackups,readBackup:id=>pickBackup(false,id),deleteBackup};
 })();
