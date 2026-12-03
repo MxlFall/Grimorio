@@ -1,8 +1,6 @@
 package com.mxlfall.grimorio;
 
 import android.os.Bundle;
-import android.os.SystemClock;
-import androidx.core.splashscreen.SplashScreen;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import androidx.activity.result.ActivityResult;
@@ -14,8 +12,6 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private Consumer<ActivityResult> driveCallback;
-    private volatile boolean startupReady=false;
-    public void markStartupReady(){startupReady=true;}
     private final ActivityResultLauncher<IntentSenderRequest> driveLauncher = registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), result -> {
         Consumer<ActivityResult> callback = driveCallback; driveCallback = null; if(callback != null)callback.accept(result);
     });
@@ -25,9 +21,6 @@ public class MainActivity extends BridgeActivity {
     }
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        final long deadline=SystemClock.uptimeMillis()+20000L;
-        SplashScreen splash=SplashScreen.installSplashScreen(this);
-        splash.setKeepOnScreenCondition(()->!startupReady&&SystemClock.uptimeMillis()<deadline);
         registerPlugin(GrimorioFilesPlugin.class);
         registerPlugin(GrimorioDrivePlugin.class);
         super.onCreate(savedInstanceState);

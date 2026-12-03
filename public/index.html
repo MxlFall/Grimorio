@@ -43,7 +43,7 @@ function themeContrast(a,b){const x=themeLum(a),y=themeLum(b);return (Math.max(x
 function themeOn(bg){return themeContrast('#000000',bg)>=themeContrast('#ffffff',bg)?'#000000':'#ffffff'}
 function themeReadable(color,ink,surfaces,min=4.5){for(let i=0;i<=100;i++){const c=themeMix(color,ink,i/100);if(surfaces.every(s=>themeContrast(c,s)>=min))return c}return ink}
 const themePresets={light:{label:'Claro',paper:'#f2ede4',accent:'#806344',chrome:'#302a24',ink:'#302a24'},dark:{label:'Escuro',paper:'#211e1a',accent:'#b28c5c',chrome:'#171512',ink:'#eee7dc'},parchment:{label:'Pergaminho',paper:'#f1ede4',accent:'#806345',chrome:'#2f2a24',ink:'#302a24'},graphite:{label:'Grafite',paper:'#292b2e',accent:'#b6c8dd',chrome:'#191b1e',ink:'#edf1f5'},ocean:{label:'Oceano',paper:'#172d38',accent:'#83c5e2',chrome:'#10232e',ink:'#e5f4fa'},forest:{label:'Floresta',paper:'#1e3128',accent:'#a5cca6',chrome:'#15251e',ink:'#e9f4e9'}};
-function effectiveTheme(settings=appSettings){if(settings.theme==='auto'){const dark=window.matchMedia?.('(prefers-color-scheme: dark)').matches;const choice=dark?settings.autoDark:settings.autoLight;return Object.hasOwn(themePresets,choice)?choice:(dark?'dark':'light')}return Object.hasOwn(themePresets,settings.theme)?settings.theme:'light'}
+function effectiveTheme(settings=appSettings){if(settings.theme==='auto'){const dark=window.matchMedia?.('(prefers-color-scheme: dark)').matches;const choice=dark?settings.autoDark:settings.autoLight;return Object.prototype.hasOwnProperty.call(themePresets,choice)?choice:(dark?'dark':'light')}return Object.prototype.hasOwnProperty.call(themePresets,settings.theme)?settings.theme:'light'}
 function applyAppAppearance(){
  const theme=effectiveTheme(),preset=themePresets[theme],graphite=theme==='graphite',dark=theme==='dark',parchment=theme==='parchment',body=document.body;
  const accent=themeColor(appSettings.accent,preset.accent),background=themeColor(appSettings.background,preset.paper);
@@ -266,9 +266,8 @@ function applyAppAppearance(){
   <script src="/media-store.js?v=582"></script>
   <script>
     (async()=>{
-      const release='587', appScripts=[['Galeria','/gallery-app.js?v=582'],['Cronologia','/chronology.js?v=582'],['Calculadora','/calculator.js?v=491'],['Roleta','/roulette.js?v=1'],['Aplicativo','/app.js?v=587'],['Exportação de notas','/note-export.js?v=586'],['Vínculos','/vinculos-app.js?v=582'],['Backup','/drive-backup.js?v=587']];
+      const release='588', appScripts=[['Galeria','/gallery-app.js?v=582'],['Cronologia','/chronology.js?v=582'],['Calculadora','/calculator.js?v=491'],['Roleta','/roulette.js?v=1'],['Aplicativo','/app.js?v=588'],['Exportação de notas','/note-export.js?v=586'],['Vínculos','/vinculos-app.js?v=582'],['Backup','/drive-backup.js?v=587']];
       let stage='Armazenamento local';
-      const finishNativeStartup=()=>{try{const cap=window.Capacitor;if(cap?.getPlatform?.()==='android'||cap?.platform==='android'){const api=cap.Plugins?.GrimorioFiles||cap.registerPlugin?.('GrimorioFiles');Promise.resolve(api?.startupReady?.()).catch(()=>{})}}catch(_){}};
       const wait=ms=>new Promise(r=>setTimeout(r,ms));
       const loadScript=(src,expected,retry=false)=>new Promise((resolve,reject)=>{
         const script=document.createElement('script');script.src=src+(retry?(src.includes('?')?'&':'?')+'retry='+Date.now():'');
@@ -285,7 +284,7 @@ function applyAppAppearance(){
         const detail=String(error?.message||'Falha não identificada.').slice(0,240);
         const diagnostic='Grimório v'+release+' | Etapa: '+stage+' | '+(error?.code||error?.name||'Erro')+' | '+detail;
         // Keep the application hidden; partially initialized screens must never be edited.
-        document.body.classList.remove('grim-booting');document.getElementById('grimBootNotice')?.remove();finishNativeStartup();
+        document.body.classList.remove('grim-booting');document.getElementById('grimBootNotice')?.remove();
         const shell=document.querySelector('.app-shell');if(shell){shell.style.visibility='hidden';shell.setAttribute('inert','')}
         const panel=document.createElement('section');panel.id='grimRecovery';panel.setAttribute('role','alert');panel.style.cssText='position:fixed;inset:0;z-index:2147483647;overflow:auto;background:var(--paper,#f1ede4);color:var(--ink,#302a24);padding:28px 18px;font:14px/1.5 system-ui,sans-serif;box-sizing:border-box';
         panel.innerHTML='<div style="max-width:440px;margin:0 auto;min-height:calc(100% - 8px);display:flex;flex-direction:column;justify-content:center;gap:14px"><header style="text-align:center"><strong style="font:700 22px Cinzel,Georgia,serif;letter-spacing:2px">GRIMÓRIO</strong><h2 style="font:600 18px system-ui;margin:16px 0 6px">Carregamento interrompido</h2><p style="margin:0">O aplicativo não pôde concluir a inicialização. Não limpe o armazenamento do navegador.</p></header><div style="background:var(--paper-light,#faf7f1);border:1px solid var(--line,#b7a995);border-radius:9px;padding:12px"><strong>Diagnóstico</strong><p id="grimRecoveryDetail" style="overflow-wrap:anywhere;margin:7px 0 0;white-space:pre-wrap"></p></div><button type="button" class="primary-button" data-retry> Tentar novamente </button><button type="button" class="quiet-button" data-copy>Copiar diagnóstico</button><button type="button" class="quiet-button" data-export>Salvar cópia de segurança local</button><button type="button" class="quiet-button" data-view>Consultar dados locais (somente leitura)</button><p data-recovery-status role="status" style="margin:0;overflow-wrap:anywhere"></p><div data-recovery-view hidden></div><small style="color:var(--muted,#806344)">A cópia de recuperação contém os dados disponíveis neste dispositivo. Não é enviada a nenhum servidor.</small></div>';
@@ -328,7 +327,7 @@ function applyAppAppearance(){
         try{await window.GrimorioMedia.preload()}catch(err){if(['AbortError','UnknownError','InvalidStateError','NotReadableError','QuotaExceededError'].includes(err?.name)||err?.code==='IMAGE_DB_BLOCKED'){await wait(700);await window.GrimorioMedia.preload()}else throw err}
         stage='Migração de imagens antigas';await window.GrimorioMedia.migrateLegacy();
         for(const [name,src] of appScripts){stage='Carregamento: '+name;try{await loadScript(src,name)}catch(err){if(err.code!=='SCRIPT_LOAD')throw err;await wait(350);await loadScript(src,name,true)}}
-        stage='Conclusão';document.body.classList.remove('grim-booting');document.getElementById('grimBootNotice')?.remove();finishNativeStartup();try{showMissingImages()}catch(err){console.warn('Aviso de imagens indisponível',err)}
+        stage='Conclusão';document.body.classList.remove('grim-booting');document.getElementById('grimBootNotice')?.remove();try{showMissingImages()}catch(err){console.warn('Aviso de imagens indisponível',err)}
       }catch(error){showRecovery(error)}
     })();
   </script>
