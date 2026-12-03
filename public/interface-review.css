@@ -222,3 +222,45 @@ body .backup-page #driveAutoSettings input[type="checkbox"]{flex:0 0 18px;width:
 body #storageSettings select[hidden]{display:none!important}
 body #storageSettings .grim-choice{width:100%}
 body #storageSettings .grim-choice-option.is-current{background:var(--accent-soft);border-color:var(--accent-ink);color:var(--ink)}
+
+/* Unified preset selector and backup panels */
+body #themeChoices .theme-preset{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;justify-content:stretch;gap:10px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper-light);color:var(--ink);text-align:left}
+body #themeChoices .theme-preset.selected{background:var(--accent-soft);border-color:var(--accent-ink)}
+body #themeChoices .theme-preset-check{position:static;width:17px;height:17px;font-size:12px;line-height:15px;border:1px solid var(--accent-ink);border-radius:3px;text-align:center;color:var(--accent-ink)}
+body .theme-preset-label{min-width:0;font-size:13px}
+body .theme-preset-swatches{display:flex;gap:4px;align-items:center}
+body .theme-preset-swatches i{display:block;width:15px;height:15px;border-radius:3px;border:1px solid var(--line)}
+body .theme-preset-auto{color:var(--accent-ink);font-size:17px}
+body .theme-auto-settings{display:grid;gap:6px;margin:8px 0;padding:9px;border:1px solid var(--line);border-radius:7px}
+body .theme-auto-settings select[hidden]{display:none!important}
+body .theme-preset-hint{display:block;margin:8px 0;color:var(--muted);font-size:11px;line-height:1.4}
+body .backup-page{gap:10px;padding:12px 14px 24px}
+body .backup-page .backup-page-head{text-align:left;border:0;padding:3px 2px 5px}
+body .backup-page .backup-page-head h1{font-size:19px;margin:0 0 3px}
+body .backup-page .backup-page-head p{font-size:12px}
+body .backup-page>.backup-accordion{margin:0;border-radius:9px}
+body .backup-page .backup-accordion>summary{padding:10px 12px;font-size:15px;gap:12px}
+body .backup-page .backup-accordion>summary:after,body .backup-page .backup-subsection>summary:after{color:var(--accent-ink);flex:none}
+body .backup-page .backup-accordion>summary span{display:grid;gap:2px;min-width:0}
+body .backup-page .backup-accordion>summary small{font-size:11px;font-weight:400;padding:0;overflow-wrap:anywhere}
+body .backup-page .backup-accordion-content{padding:10px;gap:8px}
+body .backup-page .backup-accordion-content button:not(.hidden){min-height:40px;font-size:13px;text-align:center}
+body .backup-page .backup-subsection{border:1px solid var(--line);border-radius:7px;background:var(--paper);overflow:hidden}
+body .backup-page .backup-subsection>summary{display:flex;align-items:center;justify-content:space-between;padding:10px;font:600 13px system-ui;background:var(--paper-deep);color:var(--ink)}
+body .backup-page .backup-subsection>summary:after{content:'＋'}
+body .backup-page .backup-subsection[open]>summary:after{content:'−'}
+body .backup-page .backup-subcontent{display:grid;gap:8px;padding:10px}
+body .backup-page #driveAutoSettings:not(.hidden){display:block;padding:0;border:1px solid var(--line);background:var(--paper)}
+body .backup-page #driveAutoSettings:not([open])>.backup-subcontent,body .backup-page .backup-subsection:not([open])>.backup-subcontent,body .backup-page .backup-accordion:not([open])>.backup-accordion-content{display:none}
+body .backup-page #driveAutoStatus:empty{display:none}
+body .backup-page #driveAutoTime[hidden]{display:none!important}
+body .backup-page .backup-time-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) minmax(65px,1fr);gap:6px;align-items:center}
+body .backup-page .backup-time-row input{min-width:0;width:100%;min-height:38px;text-align:center;border:1px solid var(--line);border-radius:7px;background:var(--paper-light);color:var(--ink);font:600 14px system-ui}
+body .backup-page .drive-backup-list{max-height:320px;gap:7px;overflow:auto}
+body .backup-page .drive-backup-item{grid-template-columns:minmax(0,1fr);gap:5px}
+body .backup-page .drive-backup-actions{justify-content:flex-end}
+body .backup-page .drive-backup-actions button:not(.hidden){min-height:34px;font-size:12px}
+body .backup-page .drive-backup-content input:not([type=checkbox]):not([type=time]){color:var(--ink);background:var(--paper-light);border-color:var(--line)}
+body .backup-page .drive-backup-status{margin:0;white-space:normal}
+body .backup-page .backup-frequency button:not(.hidden){min-height:36px;font-size:12px}
+body .backup-page .backup-frequency button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-ink);color:var(--ink)}
