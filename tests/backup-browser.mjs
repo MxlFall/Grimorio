@@ -461,6 +461,24 @@ try{
   assert.equal(state.fonts[0].id,fontBackup.id);assert.equal(state.backup.data.fonts[0].data,fontBackup.backup.data.fonts[0].data);
  });
  console.log("PASS: fontes personalizadas, duplicatas, proteção, backup e restauração");
+ // Actual WOFF2 HTML embedding, SFNT permissions and DOCX package construction.
+ await session(async page=>{
+  await restore(page,fontBackup.backup,'Nota com fonte');
+  const state=await page.evaluate(async()=>{
+   const api=GrimorioRichExport.test,note=noteItems.find(x=>x.title==='Nota com fonte'),prepared=await api.prepare(note);
+   const assets=await api.exportFonts(prepared.paper,'html'),html=api.htmlString(note,prepared.paper,api.htmlFontCss(assets));
+   const bytes=new Uint8Array(64),v=new DataView(bytes.buffer);v.setUint32(0,65536);v.setUint16(4,1);v.setUint32(12,0x4f532f32);v.setUint32(20,28);v.setUint32(24,36);
+   const make=flags=>{v.setUint16(36,flags);return {id:assets[0].id,name:'Fonte teste',ext:'ttf',data:btoa(String.fromCharCode(...bytes)),size:bytes.length}};
+   const allowed=api.canEmbed(make(0),'docx'),restricted=!api.canEmbed(make(2),'pdf'),previewOnly=!api.canEmbed(make(4),'docx'),woffPdf=!api.canEmbed(assets[0],'pdf');
+   const old=GrimorioFonts.exportAssets;let docx,registered=[],textFont=false;
+   try{GrimorioFonts.exportAssets=async()=>[make(0)];docx=await api.docxBlob(note);
+   await api.nativePdf(prepared.paper,api.pageGeometry('a4'),{addFont:async f=>registered.push(f.id),startPage:async()=>{},endPage:async()=>{},draw:async ops=>{if(ops.some(o=>o.fontId===assets[0].id))textFont=true}})}finally{GrimorioFonts.exportAssets=old}
+   const zip=new TextDecoder().decode(await docx.blob.arrayBuffer());
+   return {html:html.includes('data:font/woff2;base64,'+assets[0].data),allowed,restricted,previewOnly,woffPdf,docx:zip.includes('word/fontTable.xml')&&zip.includes('word/fonts/font1.odttf'),registered:registered.length,textFont,variant:settingFonts.includes('Roboto Black')};
+  });
+  assert.deepEqual(state,{html:true,allowed:true,restricted:true,previewOnly:true,woffPdf:true,docx:true,registered:1,textFont:true,variant:true});
+ });
+ console.log("PASS: fontes HTML, permissões de incorporação e transporte PDF/DOCX");
  // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
  await session(async page=>{
   await page.evaluate(()=>{

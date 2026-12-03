@@ -49,10 +49,11 @@ function sfntInfo(asset){
  return {flags,bytes}
 }
 function canEmbed(asset,kind){
- const info=sfntInfo(asset);if(!info)return kind==='html';if(info.flags===null)return false;
+ const info=sfntInfo(asset);if(!info)return kind==='html'&&['woff','woff2'].includes(asset.ext);if(info.flags===null)return false;
  const f=info.flags;if(f&0x2||f&0x200)return false;
  if(kind==='pdf'&&(f&0x100))return false;
  if(kind==='docx')return asset.ext==='ttf'&&((f&0x000e)===0||!!(f&0x8));
+ if(kind==='html'&&(f&0x4)&&!(f&0x8))return false;
  return true
 }
 async function exportFonts(paper,kind){

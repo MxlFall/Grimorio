@@ -12,6 +12,7 @@ function fixture(options={}){
   async writeNext({data}){chunks.push(Buffer.from(data,"base64"));if(options.fail)throw Error("Falha simulada")},
   async finishWrite(){calls.push("finish");return {path:"Documents/Grimório/teste.pdf"}},
   async beginPdf(input){calls.push(["beginPdf",input]);return {session:"pdf"}},
+  async addPdfFont(input){calls.push(['addPdfFont',input])},
   async startPdfPage(input){calls.push(["startPage",input])},
   async drawPdf(input){calls.push(["drawPdf",input]);if(options.fail)throw Error("Falha simulada")},
   async endPdfPage(input){calls.push(["endPage",input])},
@@ -42,8 +43,8 @@ test("exportação individual na pasta Grimório",async()=>{
  assert.equal(f.calls[1][1].export,true);assert.equal(f.calls[1][1].name,"teste.pdf");
 });
 test("PDF nativo por páginas, sem gravar imagem de página",async()=>{
- const f=fixture({ask:true});const result=await f.api.savePdf("teste.pdf",async pdf=>{await pdf.startPage({width:794,height:1123,margin:53,contentHeight:900,background:"#FFFFFF"});await pdf.draw([{kind:"text",text:"Grimório"}]);await pdf.endPage()});
- assert.equal(result.path,"Documents/Grimório/teste.pdf");assert.ok(f.calls.some(x=>Array.isArray(x)&&x[0]==="drawPdf"&&x[1].ops[0].kind==="text"));assert.ok(f.calls.some(x=>Array.isArray(x)&&x[0]==="finishPdf"));assert.equal(f.chunks.length,0);
+ const f=fixture({ask:true});const result=await f.api.savePdf("teste.pdf",async pdf=>{await pdf.addFont({id:"GrimFont_"+"a".repeat(64),data:"AAAA"});await pdf.startPage({width:794,height:1123,margin:53,contentHeight:900,background:"#FFFFFF"});await pdf.draw([{kind:"text",text:"Grimório"}]);await pdf.endPage()});
+ assert.equal(result.path,"Documents/Grimório/teste.pdf");assert.ok(f.calls.findIndex(x=>Array.isArray(x)&&x[0]==="addPdfFont")<f.calls.findIndex(x=>Array.isArray(x)&&x[0]==="startPage"));assert.ok(f.calls.some(x=>Array.isArray(x)&&x[0]==="drawPdf"&&x[1].ops[0].kind==="text"));assert.ok(f.calls.some(x=>Array.isArray(x)&&x[0]==="finishPdf"));assert.equal(f.chunks.length,0);
  const failed=fixture({fail:true});await assert.rejects(failed.api.savePdf("teste.pdf",pdf=>pdf.draw([])),/Falha simulada/);assert.ok(failed.calls.some(x=>Array.isArray(x)&&x[0]==="cancel"));assert.ok(!failed.calls.some(x=>Array.isArray(x)&&x[0]==="finishPdf"));
 });
 test("cancelamento antes da gravação",async()=>{
