@@ -264,3 +264,12 @@ body .backup-page .drive-backup-content input:not([type=checkbox]):not([type=tim
 body .backup-page .drive-backup-status{margin:0;white-space:normal}
 body .backup-page .backup-frequency button:not(.hidden){min-height:36px;font-size:12px}
 body .backup-page .backup-frequency button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-ink);color:var(--ink)}
+
+body #customFontSettings{color:var(--ink);font-size:13px;line-height:1.45}
+body #customFontSettings small,body #customFontSettings p{display:block;margin:7px 0;color:var(--ink)}
+body #customFontSettings button{border:1px solid var(--line);border-radius:7px;background:var(--paper-light);color:var(--ink);padding:9px 12px;min-height:36px}
+body #customFontImport{width:100%;font-weight:600}
+body #customFontList{display:grid;gap:7px}
+body .custom-font-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--paper);overflow-wrap:anywhere}
+body .custom-font-preview{grid-column:1/-1;font-size:20px;line-height:1.4;overflow-wrap:anywhere}
+body .custom-font-row small{margin:0!important;color:var(--muted)!important}

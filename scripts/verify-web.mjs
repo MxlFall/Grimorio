@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 const required = [
-  "index.html", "app.js", "media-store.js", "note-export.js",
+  "index.html", "app.js", "media-store.js", "font-store.js", "note-export.js",
   "drive-backup.js", "gallery-app.js", "chronology.js",
   "calculator.js", "roulette.js", "roulette.css", "vinculos-app.js", "styles.css", "vinculos.css",
   "gallery.css", "utility-ui.css", "sheet-fill.css", "interface-review.css",

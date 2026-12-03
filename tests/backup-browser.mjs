@@ -442,6 +442,25 @@ try{
   assert.deepEqual(result,[{corner:'corner-placeholder',top:'B',side:'2',data:'B2',widths:[3,3,3]},{corner:'corner-placeholder',top:'D',side:'2',data:'D2',widths:[3,3,3]}]);
  });
  console.log("PASS: cabeçalhos superior/lateral na mesma tabela, em ambas as ordens");
+ // Imported font: real bundled WOFF2, deduplication, note references and backup restoration.
+ const fontBackup=await session(async page=>{
+  const result=await page.evaluate(async()=>{
+   const css=await(await fetch('/fonts/cinzel/index.css')).text(),url=css.match(/url\((?:["'])?([^)"']+\.woff2)/)[1],blob=await(await fetch(new URL(url,location.origin+'/fonts/cinzel/index.css'))).blob(),file=new File([blob],'Fonte de teste.woff2');
+   const first=await GrimorioFonts.importFiles([file]),second=await GrimorioFonts.importFiles([file]);refreshImportedFonts();const id=GrimorioFonts.list()[0].id;
+   createNewNote();document.querySelector('#noteEditTitle').value='Nota com fonte';writeEditorContent('<p style="font-family:'+id+'">Texto preservado</p>');noteEditDraft.defaultFont=id;saveNoteEditing();
+   const backup=await buildLocalBackup();await verifyBackupIntegrity(backup);let protectedFont=false;try{await GrimorioFonts.remove(id)}catch(_){protectedFont=true}
+   return {first,second,id,backup,protectedFont};
+  });
+  assert.equal(result.first.added,1);assert.equal(result.second.added,0);assert.equal(result.backup.schemaVersion,7);assert.equal(result.backup.data.fonts.length,1);assert.equal(result.protectedFont,true);
+  await boot(page);assert.equal(await page.evaluate(id=>GrimorioFonts.list().some(f=>f.id===id),result.id),true);
+  return result;
+ });
+ await session(async page=>{
+  await restore(page,fontBackup.backup,'Nota com fonte');
+  const state=await page.evaluate(async()=>({fonts:GrimorioFonts.list(),backup:await buildLocalBackup()}));
+  assert.equal(state.fonts[0].id,fontBackup.id);assert.equal(state.backup.data.fonts[0].data,fontBackup.backup.data.fonts[0].data);
+ });
+ console.log("PASS: fontes personalizadas, duplicatas, proteção, backup e restauração");
  // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
  await session(async page=>{
   await page.evaluate(()=>{
