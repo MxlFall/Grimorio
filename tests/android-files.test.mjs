@@ -57,12 +57,12 @@ test("importação local e seleção de backup online",async()=>{
 });
 
 const driveSource=readFileSync("public/drive-backup.js","utf8");
-function driveFixture({days=1,last=0,accountId="a",wrongAccount=false,failUpload=false}={}){
- const account={email:"test@example.invalid",id:"a"},storage=new Map([["grimorio-drive-account-v1",JSON.stringify(account)],["grimorio-drive-auto-v1",JSON.stringify({days,last,accountId})]]);
+function driveFixture({days=1,last=0,accountId="a",wrongAccount=false,failUpload=false,due=0,scheduleAccount="",hour="03:00",wifi=false,retry=true,wifiAvailable=true}={}){
+ const account={email:"test@example.invalid",id:"a"},storage=new Map([["grimorio-drive-account-v1",JSON.stringify(account)],["grimorio-drive-auto-v1",JSON.stringify({days,last,accountId,due,scheduleAccount,hour,wifi,retry})]]);
  const calls=[],requests=[],timers=[],listeners={};const elements=new Map();
  function el(id){if(!elements.has(id))elements.set(id,{value:"",textContent:"",closest(){return null},classList:{add(){},remove(){},toggle(){}},addEventListener(type,fn){listeners[id+":"+type]=fn},replaceChildren(){},setAttribute(){},removeAttribute(){}});return elements.get(id)}
  const document={hidden:false,body:{classList:{contains(){return false}}},getElementById:el,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(type,fn){listeners[type]=fn}};
- const window={GrimorioAndroidFiles:{isAndroid:()=>true},Capacitor:{Plugins:{GrimorioDrive:{async authorize(options){calls.push(options);return {accessToken:"fake"}}}}},addEventListener(type,fn){listeners[type]=fn}};
+ const window={GrimorioAndroidFiles:{isAndroid:()=>true},Capacitor:{Plugins:{GrimorioDrive:{async networkStatus(){return {wifi:wifiAvailable}},async authorize(options){calls.push(options);return {accessToken:"fake"}}}}},addEventListener(type,fn){listeners[type]=fn}};
  const fetch=async(url,opts={})=>{requests.push({url,opts});if(url.includes("/about?"))return {ok:true,json:async()=>({user:{emailAddress:account.email,permissionId:wrongAccount?"b":"a"}})};if(url.includes("/upload/"))return {ok:!failUpload,status:503,json:async()=>failUpload?{error:{message:"Offline"}}:{id:"copy"}};return {ok:true,json:async()=>({files:[{id:"folder"}]})}};
  vm.runInNewContext(driveSource,{window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},navigator:{onLine:true},setTimeout:fn=>timers.push(fn),setInterval:()=>{},fetch,Blob,Date,crypto:globalThis.crypto,console:{error(){},warn(){}},buildLocalBackup:async()=>({data:{missingMediaIds:[]},media:[]})});
  return {storage,calls,requests,run:()=>timers[0](),account,el,listeners};
@@ -77,4 +77,16 @@ test("conta diferente e falha no envio não confirmam backup",async()=>{
  for(const options of [{wrongAccount:true},{failUpload:true}]){const f=driveFixture(options);await f.run();assert.equal(JSON.parse(f.storage.get("grimorio-drive-auto-v1")).last,0);if(options.wrongAccount)assert.ok(!f.requests.some(x=>x.url.includes("/upload/")))}
 });
 
+test("migração mantém backup vencido e não antecipa o próximo",async()=>{
+ const f=driveFixture({last:Date.now()-3*86400000});await f.run();
+ assert.equal(f.requests.filter(x=>x.url.includes("/upload/")).length,1);
+ const state=JSON.parse(f.storage.get("grimorio-drive-auto-v1"));
+ assert.ok(state.due>Date.now());assert.equal(state.scheduleAccount,"a");assert.equal(new Date(state.due).getHours(),3);
+});
+test("programação existente respeita horário, Wi-Fi e falhas",async()=>{
+ const now=Date.now();
+ const future=driveFixture({due:now+3600000,scheduleAccount:"a"});await future.run();assert.equal(future.calls.length,0);
+ const offline=driveFixture({due:now-3600000,scheduleAccount:"a",wifi:true,wifiAvailable:false});await offline.run();assert.equal(offline.calls.length,0);assert.equal(JSON.parse(offline.storage.get("grimorio-drive-auto-v1")).due,now-3600000);
+ const failed=driveFixture({due:now-3600000,scheduleAccount:"a",failUpload:true,retry:false});await failed.run();const state=JSON.parse(failed.storage.get("grimorio-drive-auto-v1"));assert.equal(state.last,0);assert.ok(state.due>now);
+});
 test("lista local, leitura por identidade e exclusão específica",async()=>{const f=fixture();const [file]=await f.api.listBackups();assert.equal(file.name,"teste.json");const data=await f.api.readBackup(file.id);assert.deepEqual(Buffer.from(await data.arrayBuffer()),f.incoming);await f.api.deleteBackup(file);const call=f.calls.find(x=>Array.isArray(x)&&x[0]==="delete");assert.equal(call[1].id,"test");assert.equal(call[1].modified,"123");assert.equal(call[1].size,String(f.incoming.length))});

@@ -31,7 +31,20 @@ function slotAfter(now,hour,days=1,anchor=0){
  return candidate.getTime()
 }
 window.GrimorioDriveSchedule={slotAfter};
-function ensureSchedule(){if(!account||!auto.days)return;if(auto.scheduleAccount!==account.id||!auto.due){auto.scheduleAccount=account.id;auto.due=slotAfter(Date.now(),auto.hour);saveAuto()}}
+function ensureSchedule(){
+ if(!account||!auto.days)return;
+ if(auto.scheduleAccount===account.id&&auto.due)return;
+ // Migrate an already enabled legacy schedule without losing an overdue backup.
+ const legacy=!auto.scheduleAccount&&!auto.due,now=Date.now(),last=auto.accountId===account.id?auto.last:0;
+ auto.scheduleAccount=account.id;
+ if(legacy&&last){
+  const [hh,mm]=auto.hour.split(':').map(Number),candidate=new Date(last);
+  candidate.setDate(candidate.getDate()+auto.days);candidate.setHours(hh,mm,0,0);
+  auto.due=candidate.getTime();
+ }else if(legacy&&!last){auto.due=now}
+ else{auto.due=slotAfter(now,auto.hour)}
+ saveAuto()
+}
 function renderAuto(){
  const select=$('driveAutoFrequency'),label=$('driveAutoStatus');if(select)select.value=String(auto.days);document.querySelectorAll('[data-auto-days]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.autoDays)===auto.days)));
  for(const [id,key] of [['driveAutoTime','hour'],['driveAutoWifi','wifi'],['driveAutoRetry','retry']]){const el=$(id);if(el){if(key==='hour')el.value=auto.hour;else el.checked=auto[key]}}
