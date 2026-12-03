@@ -538,9 +538,48 @@ try{
    GrimorioClearThumbnails();
    return {legacy:GrimorioMedia.describe(restored).id,dedup:restored===again,boot:diagnostic.bootMs,phase:diagnostic.phases.length,version:diagnostic.version,privateData:report.includes('PRIVATE_AUDIT_NOTE'),thumbs:GrimorioThumbnailStats()};
   });
-  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.6.1');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
+  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.6.2');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
  });
  console.log("PASS: identidade de imagens legadas, diagnóstico técnico e limpeza do cache");
+ // Sheet recovery and schema v8 backups retain uncommitted changes and never overwrite competing drafts.
+ const sheetDraftBackup=await session(async page=>{
+  const result=await page.evaluate(async()=>{
+   const el=document.createElement('span');drawNoteField(el,{id:'recover-sheet-field',value:'',kind:'text'});
+   const matrix={id:'recover-sheet-matrix',noteType:'matrix',title:'Matriz recuperação',created:1,modified:1,photos:[],contentHtml:'<p>'+el.outerHTML+'</p>'};
+   const sheet=applySheetTemplate(matrix,{id:'recover-sheet',noteType:'sheet',matrixId:matrix.id,title:'Ficha recuperação',created:2,modified:2,versions:[]},true);
+   noteItems=[...noteItems,matrix,sheet];if(!persistAppData())throw Error('Ficha não salva');
+   const live=noteItems.find(n=>n.id===sheet.id);openNoteViewer(live.id);openNoteEditor(live,'content',false);
+   const input=document.querySelector('#viewerNoteBody .note-field-control');input.value='Espada de teste';syncInlineField(input,true);
+   if(!flushNoteDraft())throw Error('Rascunho de ficha não salvo');
+   const rows=readNoteDrafts(),saved=sheetValues(noteItems.find(n=>n.id===sheet.id)).fields.get('recover-sheet-field');
+   const draft=sheetValues(GrimorioMedia.unpack(rows[0].note)).fields.get('recover-sheet-field');
+   const backup=await buildLocalBackup();await verifyBackupIntegrity(backup);
+   const incoming=JSON.parse(JSON.stringify(rows));incoming[0].note.title='Ficha concorrente';incoming[0].savedAt+=1;
+   const merged=mergeNoteDrafts(incoming);
+   const unchanged=JSON.stringify(rows)===JSON.stringify(readNoteDrafts());
+   return {backup,saved,draft,conflicts:merged.length,conflictKind:noteKind(merged[1].note),unchanged};
+  });
+  assert.equal(result.saved,'');assert.equal(result.draft,'Espada de teste');assert.equal(result.backup.schemaVersion,8);assert.equal(result.backup.data.noteDrafts.length,1);assert.equal(result.conflicts,2);assert.equal(result.conflictKind,'note');assert.equal(result.unchanged,true);
+  await boot(page);
+  await page.evaluate(()=>resumeNoteDraft(readNoteDrafts()[0]));
+  assert.equal(await page.locator('#viewerNoteBody .note-field-control').inputValue(),'Espada de teste');
+  await page.evaluate(()=>saveNoteEditing());
+  assert.equal(await page.evaluate(()=>readNoteDrafts().length),0);
+  assert.equal(await page.evaluate(()=>sheetValues(noteItems.find(n=>n.id==='recover-sheet')).fields.get('recover-sheet-field')),'Espada de teste');
+  return result.backup;
+ });
+ await session(async page=>{
+  await restore(page,sheetDraftBackup,'Ficha recuperação');
+  const result=await page.evaluate(()=>({drafts:readNoteDrafts().length,original:sheetValues(noteItems.find(n=>n.id==='recover-sheet')).fields.get('recover-sheet-field')}));
+  assert.deepEqual(result,{drafts:1,original:''});
+  await page.evaluate(()=>resumeNoteDraft(readNoteDrafts()[0]));
+  assert.equal(await page.locator('#viewerNoteBody .note-field-control').inputValue(),'Espada de teste');
+ });
+ await session(async page=>{
+  const count=await page.evaluate(()=>{const original=noteEditHistory;try{noteEditHistory=Array.from({length:20},(_,i)=>({title:String(i),content:'a'.repeat(300000),html:'b'.repeat(300000)}));trimEditorHistory();return noteEditHistory.length}finally{noteEditHistory=original}});
+  assert.ok(count>=2&&count<20);
+ });
+ console.log("PASS: rascunhos de fichas, backup v8, conflitos e limite de memória do histórico");
  // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
  await session(async page=>{
   await page.evaluate(()=>{

@@ -261,18 +261,19 @@ function mergeRecoveryItems(local,incoming){const map=new Map();for(const row of
 function archiveRecoveredNotes(local,incoming){const ordinary=[],groups=new Map();for(const n of [...(local||[]),...(incoming||[])]){if(n.archiveSource!=='backup-recovery'){ordinary.push(n);continue}const id=permanentNoteIdentity(n);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(n)}const recovered=[];for(const [id,group] of groups){const winner=mergeSyncNotes([],group)[0];if(winner)recovered.push({...winner,archiveId:'recovery-'+encodeURIComponent(id),archivedAt:Math.min(...group.map(n=>Number(n.archivedAt)||Date.now())),archiveSource:'backup-recovery',archiveOriginalFolderId:winner.folderId??null})}return [...mergeArchiveRecords([],ordinary),...recovered]}
 function deleteTrashItemsPermanently(keys){reconcileExistingTrashArchive();const set=new Set(keys),folders=trashedFolders.filter(f=>set.has('f:'+(f.trashId||f.id||f.name+':'+f.deletedAt))),folderTrashIds=new Set(folders.map(f=>f.trashId||f.id)),notes=trashItems.filter(n=>set.has(trashNoteKey(n))||folderTrashIds.has(n.trashFolderId)),folderIds=folders.flatMap(f=>[f.id,...(f.children||[]).map(c=>c.id)]).filter(Boolean);if(!notes.length&&!folders.length)return false;const removedNotes=new Set(notes),removedFolders=new Set(folders),nextNotes=trashItems.filter(n=>!removedNotes.has(n)),nextFolders=trashedFolders.filter(f=>!removedFolders.has(f));try{const log=readDeletionLog();recoveryBatchEvents(log,'note',notes.map(permanentNoteIdentity),true);recoveryBatchEvents(log,'folder',folderIds,true);writeRecoveryBatch({'grimorio-deletion-log':log,'grimorio-trash-notes':nextNotes,'grimorio-trash-folders':nextFolders});trashItems=nextNotes;trashedFolders=nextFolders;for(const key of keys)selectedTrash.delete(key);refreshTrashAfterAction();return true}catch(e){console.error(e);toast('Não foi possível concluir a exclusão.',4200,'error');return false}}
 persistAppData();
-const BACKUP_FORMAT='grimorio-local-backup',BACKUP_SCHEMA_VERSION=7;
+const BACKUP_FORMAT='grimorio-local-backup',BACKUP_SCHEMA_VERSION=8;
 // Lista explícita: histórico/memória da Calculadora e lançamentos de Dados nunca integram backups.
-const BACKUP_KEYS={notes:'grimorio-notes',folders:'grimorio-folders',archivedNotes:'grimorio-archived-notes',archivedFolders:'grimorio-archived-folders',calendarMarkers:'grimorio-calendar',chronology:'grimorio-chronology',vinculosTrees:'grimorio-vinculos-data',noteSettings:'grimorio-note-settings',editorDefaults:'grimorio-editor-defaults',appSettings:'grimorio-app-settings',galleryLinkedMeta:'grimorio-gallery-linked-meta',deletionLog:'grimorio-deletion-log',recoveryItems:'grimorio-recovery-items',chronologyDraft:'grimorio-chronology-draft-v1',calculatorState:'grimorio-calculator-state',roulettes:'grimorio-roulettes'};
+const BACKUP_KEYS={notes:'grimorio-notes',folders:'grimorio-folders',archivedNotes:'grimorio-archived-notes',archivedFolders:'grimorio-archived-folders',calendarMarkers:'grimorio-calendar',chronology:'grimorio-chronology',vinculosTrees:'grimorio-vinculos-data',noteSettings:'grimorio-note-settings',editorDefaults:'grimorio-editor-defaults',appSettings:'grimorio-app-settings',galleryLinkedMeta:'grimorio-gallery-linked-meta',deletionLog:'grimorio-deletion-log',recoveryItems:'grimorio-recovery-items',chronologyDraft:'grimorio-chronology-draft-v1',calculatorState:'grimorio-calculator-state',roulettes:'grimorio-roulettes',noteDrafts:'grimorio-note-drafts-v1'};
 async function buildLocalBackup(){
  if(!persistAppData())throw Error('Não foi possível salvar os dados atuais antes de exportar.');
- const data={};for(const [name,key] of Object.entries(BACKUP_KEYS)){const raw=localStorage.getItem(key);if(raw===null&&['chronologyDraft','calculatorState','roulettes'].includes(name))continue;data[name]=raw===null?(['notes','folders','archivedNotes','archivedFolders','calendarMarkers','chronology','recoveryItems'].includes(name)?[]:{}):JSON.parse(raw)}
+ const data={};for(const [name,key] of Object.entries(BACKUP_KEYS)){const raw=localStorage.getItem(key);if(raw===null&&['chronologyDraft','calculatorState','roulettes','noteDrafts'].includes(name))continue;data[name]=raw===null?(['notes','folders','archivedNotes','archivedFolders','calendarMarkers','chronology','recoveryItems'].includes(name)?[]:{}):JSON.parse(raw)}
  data.vinculosTrees={...data.vinculosTrees,trees:Array.isArray(data.vinculosTrees?.trees)?data.vinculosTrees.trees:[]};delete data.vinculosTrees.trashTrees;
  data.chronology=data.chronology.filter(t=>!t.deletedAt||t.purgedAt);
  if(data.chronologyDraft?.timeline){const draft=data.chronologyDraft,base=data.chronology.find(t=>t.id===draft.timeline.id);if(base?.purgedAt||(!draft.isNew&&!base))delete data.chronologyDraft}
- const fonts=await window.GrimorioFonts.exportAssets(data,true);if(fonts.length)data.fonts=fonts;
+ if(data.noteDrafts!==undefined){validateNoteDrafts(data.noteDrafts);if(!data.noteDrafts.length)delete data.noteDrafts}
+ const fonts=await window.GrimorioFonts.exportAssets(data,true);if(fonts.length||data.noteDrafts)data.fonts=fonts;
  const unavailable=[];const media=await window.GrimorioMedia.exportAssets(data,false,unavailable);data.missingMediaIds=unavailable.sort();
- const payload={format:BACKUP_FORMAT,schemaVersion:fonts.length?BACKUP_SCHEMA_VERSION:6,app:'GRIMÓRIO',createdAt:new Date().toISOString(),data,media,integrity:{algorithm:'SHA-256',digest:await backupDigest(data,media)}};
+ const payload={format:BACKUP_FORMAT,schemaVersion:data.noteDrafts?BACKUP_SCHEMA_VERSION:fonts.length?7:6,app:'GRIMÓRIO',createdAt:new Date().toISOString(),data,media,integrity:{algorithm:'SHA-256',digest:await backupDigest(data,media)}};
  validateLocalBackup(payload);return payload
 }
 
@@ -292,8 +293,9 @@ function closeBackupSections(){const sections=$('#backupSections');if(!sections|
 
 function validateLocalBackup(payload){
  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v),id=v=>typeof v==='string'&&!!v.trim()||Number.isSafeInteger(v)&&v>0,fail=label=>{throw Error('O backup contém dados inválidos: '+label+'.')};
- if(!obj(payload)||payload.format!==BACKUP_FORMAT||![1,2,3,4,5,6,BACKUP_SCHEMA_VERSION].includes(payload.schemaVersion)||!obj(payload.data))throw Error('Este arquivo não é um backup compatível do Grimório.');
+ if(!obj(payload)||payload.format!==BACKUP_FORMAT||![1,2,3,4,5,6,7,BACKUP_SCHEMA_VERSION].includes(payload.schemaVersion)||!obj(payload.data))throw Error('Este arquivo não é um backup compatível do Grimório.');
  const d=payload.data;
+ if(payload.schemaVersion===8||d.noteDrafts!==undefined)validateNoteDrafts(d.noteDrafts);
  if(d.roulettes!==undefined)window.GrimorioRoulette.validate(d.roulettes);
  if(payload.schemaVersion>=7||d.fonts!==undefined){const ids=window.GrimorioFonts.validate(d.fonts);for(const id of window.GrimorioFonts.refs({...d,fonts:undefined}))if(!ids.has(id))fail('fonte referenciada ausente')}
  for(const k of ['notes','folders'])if(!Array.isArray(d[k]))fail(k);
@@ -357,7 +359,7 @@ function prepareMergedBackup(data){
  const excludedImages=new Set(data.excludedRecoveryImages||[]);const recoveryItems=allRecovery.filter(r=>{if(r.kind==='image'&&excludedImages.has(r.id))return false;if(r.kind==='folder'&&blockedFolders.has(r.id)){trashFolderCandidates.push(r.item);return false}if(r.kind==='tree'&&treeTrash.has(r.id)){trashTreeCandidates.push(r.item);return false}return !(r.kind==='folder'&&ids.has(r.id)||r.kind==='tree'&&activeTrees.has(r.id)||r.kind==='marker'&&activeMarkers.has(r.id))});
  const archivedNotes=archiveRecoveredNotes(archivedItems,[...(data.archivedNotes||[]),...recovered]).filter(n=>{if(n.archiveSource!=='backup-recovery')return true;const id=permanentNoteIdentity(n);if(localTrash.has(id)){trashNoteCandidates.push(n);return false}return !activeNotes.has(id)});
  vinculosTrees.trashTrees=(currentTrees.trashTrees||[]).map(t=>{const matches=trashTreeCandidates.filter(x=>String(x.id)===String(t.id));if(!matches.length)return t;const {deletedAt,...clean}=t;return {...mergeRestoredVinculosTrees({trees:[clean]},{trees:matches}).trees[0],deletedAt}});
- const chronology=window.GrimorioChronology.merge(readStoredCritical('grimorio-chronology',[]),data.chronology||[]);const chronologyDraft=mergeBackupChronologyDraft(data.chronologyDraft,chronology);const calculatorState=mergeBackupCalculatorState(data.calculatorState);return {...data,roulettes:window.GrimorioRoulette.merge(readStoredCritical('grimorio-roulettes',[]),data.roulettes||[]),chronology,chronologyDraft,calculatorState,notes:syncMatrixSheets(notes),folders:nextFolders,archivedNotes,archivedFolders:mergeArchiveRecords(archivedFolders,data.archivedFolders),calendarMarkers,vinculosTrees,deletionLog,recoveryItems,localTrashNotes:mergeTrashRecoveryNotes(trashItems,trashNoteCandidates),localTrashFolders:mergeTrashFolderMetadata(trashedFolders,trashFolderCandidates)}
+ const chronology=window.GrimorioChronology.merge(readStoredCritical('grimorio-chronology',[]),data.chronology||[]);const chronologyDraft=mergeBackupChronologyDraft(data.chronologyDraft,chronology);const calculatorState=mergeBackupCalculatorState(data.calculatorState);return {...data,noteDrafts:mergeNoteDrafts(data.noteDrafts),roulettes:window.GrimorioRoulette.merge(readStoredCritical('grimorio-roulettes',[]),data.roulettes||[]),chronology,chronologyDraft,calculatorState,notes:syncMatrixSheets(notes),folders:nextFolders,archivedNotes,archivedFolders:mergeArchiveRecords(archivedFolders,data.archivedFolders),calendarMarkers,vinculosTrees,deletionLog,recoveryItems,localTrashNotes:mergeTrashRecoveryNotes(trashItems,trashNoteCandidates),localTrashFolders:mergeTrashFolderMetadata(trashedFolders,trashFolderCandidates)}
 }
 let backupMergeBusy=false;
 function backupProgress(title,description,id='backupTransferOverlay'){const overlay=document.createElement('div');overlay.id=id;overlay.className='backup-progress-overlay';overlay.setAttribute('role','status');overlay.setAttribute('aria-live','polite');const card=document.createElement('div');card.className='backup-progress-card';card.innerHTML='<span class="backup-progress-spinner" aria-hidden="true"></span><h2></h2><p></p>';card.querySelector('h2').textContent=title;card.querySelector('p').textContent=description;overlay.append(card);document.body.append(overlay);return overlay}
@@ -534,7 +536,13 @@ function writeEditorContent(value){const el=$('#viewerNoteBody');if(el){el.query
 const EDITOR_HISTORY_SETTINGS=['titleColor','titleFont','defaultBackground','typingFont','typingFontSize','typingFontColor','typingBold','typingItalic','typingUnderline','typingStrike','typingHighlight','dividerDefaults'];
 function editorSnapshot(){const body=$('#viewerNoteBody');let html=body?.innerHTML||'';if(body&&emojiInputModes.size){const clone=body.cloneNode(true),originals=[...body.querySelectorAll('[contenteditable="true"]')],copies=[...clone.querySelectorAll('[contenteditable="true"]')];originals.forEach((el,i)=>{if(!emojiInputModes.has(el))return;const val=emojiInputModes.get(el);if(val===null)copies[i].removeAttribute('inputmode');else copies[i].setAttribute('inputmode',val)});html=clone.innerHTML}return {title:$('#noteEditTitle')?.value||'',content:readEditorContent(),html:window.GrimorioMedia.pack(html),settings:Object.fromEntries(EDITOR_HISTORY_SETTINGS.map(k=>[k,noteEditDraft?.[k]])),typingStyle:{...activeFixedTypingStyle}}}
 function updateEditorHistoryButtons(){const undo=$('[data-editor-history="undo"]'),redo=$('[data-editor-history="redo"]');if(undo)undo.disabled=noteEditHistoryIndex<=0;if(redo)redo.disabled=noteEditHistoryIndex>=noteEditHistory.length-1}
-function recordEditorHistory(){if(sheetEditing())return;if(!noteEditMode||noteEditApplyingHistory||compositionTyping)return;if(noteSearchMatches?.length)clearNoteSearch();const snap=editorSnapshot(),last=noteEditHistory[noteEditHistoryIndex];if(last&&last.title===snap.title&&last.content===snap.content&&last.html===snap.html&&JSON.stringify(last.settings)===JSON.stringify(snap.settings)){updateNewNoteSaveControl();return}noteEditHistory=noteEditHistory.slice(0,noteEditHistoryIndex+1);noteEditHistory.push(snap);if(noteEditHistory.length>80)noteEditHistory.shift();noteEditHistoryIndex=noteEditHistory.length-1;updateEditorHistoryButtons();updateNewNoteSaveControl();scheduleNoteDraft()}
+// Bound retained HTML/text snapshots, but always keep the current and preceding edit.
+function trimEditorHistory(){
+ const size=s=>2*((s.html||'').length+(s.content||'').length+(s.title||'').length)+1024;
+ let bytes=noteEditHistory.reduce((sum,s)=>sum+size(s),0);
+ while(noteEditHistory.length>2&&(noteEditHistory.length>80||bytes>8*1024*1024))bytes-=size(noteEditHistory.shift());
+}
+function recordEditorHistory(){if(sheetEditing()){scheduleNoteDraft();return}if(!noteEditMode||noteEditApplyingHistory||compositionTyping)return;if(noteSearchMatches?.length)clearNoteSearch();const snap=editorSnapshot(),last=noteEditHistory[noteEditHistoryIndex];if(last&&last.title===snap.title&&last.content===snap.content&&last.html===snap.html&&JSON.stringify(last.settings)===JSON.stringify(snap.settings)){updateNewNoteSaveControl();return}noteEditHistory=noteEditHistory.slice(0,noteEditHistoryIndex+1);noteEditHistory.push(snap);trimEditorHistory();noteEditHistoryIndex=noteEditHistory.length-1;updateEditorHistoryButtons();updateNewNoteSaveControl();scheduleNoteDraft()}
 function applyEditorHistory(delta){window.illustratedImageApi?.cancel();closePhotoSlotCrop();dividerSavedRange=null;dividerSavedDraft=null;closeEmojiPanel();clearNoteSearch();const next=noteEditHistoryIndex+delta;if(next<0||next>=noteEditHistory.length)return;noteEditHistoryIndex=next;noteEditApplyingHistory=true;$('#noteEditTitle').value=noteEditHistory[next].title;writeEditorContent(noteEditHistory[next].html!=null?window.GrimorioMedia.unpack(noteEditHistory[next].html):escapeNoteHtml(noteEditHistory[next].content||'').replace(/\n/g,'<br>'));const state=noteEditHistory[next];if(state.settings&&noteEditDraft){for(const k of EDITOR_HISTORY_SETTINGS){if(state.settings[k]===undefined)delete noteEditDraft[k];else noteEditDraft[k]=state.settings[k]}activeFixedTypingStyle={...state.typingStyle};typingContinuation=null;syncFixedTypingButtons();$('#noteViewer').style.backgroundColor=noteEditDraft.defaultBackground||'';applyViewerTitleStyle(noteEditDraft)}noteEditApplyingHistory=false;tappedEditorLock=null;syncLineLockButton();activeEditorImage=null;savedFormatRange=null;activeTableRange=null;for(const id of ['selectionFormatBar','selectionFormatPanel','editorTableTools','illustratedGroupTools','illustratedDeleteConfirm'])$('#'+id)?.classList.add('hidden');updateEditorHistoryButtons();updateNewNoteSaveControl();positionEditorBarAboveKeyboard();scheduleNoteDraft()}
 function openNoteEditor(note,focusTarget='content',autoFocus=true){if(noteEditMode)return;const pending=readNoteDrafts().find(r=>r.id===String(note.id));if(pending){showConfirm('Edição não salva','Existe um rascunho desta nota. Deseja retomar a edição interrompida?',()=>resumeNoteDraft(pending),{label:'Retomar',destructive:false});return}noteEditDraft={...note,tags:[...(note.tags||[])],photos:[...(note.photos||[])]};noteEditIsNew=false;beginNoteEditing(focusTarget,autoFocus)}
 function createNewNote(){if(noteEditMode)return;$('#noteViewer').dataset.noteKind='note';$('#noteViewer').classList.remove('sheet-fill-mode');const now=Date.now();noteEditDraft={id:nextNoteId(),title:'',content:'',created:now,modified:now,createdLabel:new Intl.DateTimeFormat('pt-BR',{dateStyle:'medium'}).format(new Date()),folderId:currentFolderId||null,tags:[],photos:[],favorite:false,pinned:false,defaultFont:defaultNoteSettings.font,defaultFontSize:Number(defaultNoteSettings.size),defaultFontColor:defaultNoteSettings.color,defaultBackground:defaultNoteSettings.background};noteEditIsNew=true;showNewNoteDraft()}
@@ -1054,7 +1062,7 @@ function createLinkedSheet(n){
 function beginSheetEditing(n){
  closePopovers();clearNoteSearch();const body=$('#viewerNoteBody'),heading=$('#viewerNoteTitle');let input=$('#noteEditTitle');
  if(!input){input=document.createElement('input');input.id='noteEditTitle';input.className='viewer-note-title-input';input.maxLength=120;heading.replaceWith(input)}
- input.value=n.title||'';body.contentEditable='false';body.classList.add('note-body-editable');body.removeAttribute('aria-readonly');body.onfocus=null;body.oninput=null;body.innerHTML=noteTemplateBody(n).innerHTML;hydrateChoices(body);hydrateNoteExtras(body);hydratePhotoSlotButtons(body);hydrateNoteFields(body);hydrateWebCharts(body);for(const base of [...body.querySelectorAll('[data-note-field]')]){const f=readNoteField(base);if(f?.repeatLimit&&!base.nextElementSibling?.matches('[data-sheet-repeat-for]'))sheetRepeatGroup(base,f)}body.querySelectorAll('[contenteditable="true"]').forEach(el=>el.contentEditable='false');setViewerEditControls(true);$('#noteViewer').classList.add('sheet-fill-mode');syncSheetRepeatButtons(body);$('#editorFixedBar')?.classList.add('hidden');$('#viewerTitleStyleButton').disabled=true;document.querySelectorAll('[data-editor-history]').forEach(b=>b.classList.add('hidden'));applyViewerTitleStyle(n);$('#viewerTitleStyleButton').title='Ficha · Estrutura definida pela matriz';$('#viewerTitleStyleButton').setAttribute('aria-label','Ficha · Formatação definida pela matriz');
+ input.value=n.title||'';body.contentEditable='false';body.classList.add('note-body-editable');body.removeAttribute('aria-readonly');body.onfocus=null;body.oninput=null;body.innerHTML=noteTemplateBody(n).innerHTML;hydrateChoices(body);hydrateNoteExtras(body);hydratePhotoSlotButtons(body);hydrateNoteFields(body);hydrateWebCharts(body);for(const base of [...body.querySelectorAll('[data-note-field]')]){const f=readNoteField(base);if(f?.repeatLimit&&!base.nextElementSibling?.matches('[data-sheet-repeat-for]'))sheetRepeatGroup(base,f)}body.querySelectorAll('[contenteditable="true"]').forEach(el=>el.contentEditable='false');setViewerEditControls(true);$('#noteViewer').classList.add('sheet-fill-mode');syncSheetRepeatButtons(body);$('#editorFixedBar')?.classList.add('hidden');$('#viewerTitleStyleButton').disabled=true;document.querySelectorAll('[data-editor-history]').forEach(b=>b.classList.add('hidden'));applyViewerTitleStyle(n);$('#viewerTitleStyleButton').title='Ficha · Estrutura definida pela matriz';$('#viewerTitleStyleButton').setAttribute('aria-label','Ficha · Formatação definida pela matriz');beginNoteRecoverySession();
 }
 function saveSheetEditing(asCopy=false){
  const draft=noteEditDraft,live=noteItems.find(n=>String(n.id)===String(draft.id));if(!live)return;if(live.matrixStamp!==draft.matrixStamp){toast('A matriz mudou durante a edição. Preserve suas anotações e reabra a ficha antes de editar novamente.',5000,'info');return}if(photoSlotCropSession||window.illustratedImageApi?.busy()){toast('Confirme ou cancele o recorte antes de salvar.',3000,'info');return}closePhotoSlotCrop();window.illustratedImageApi?.cancel();
@@ -1065,7 +1073,7 @@ function saveSheetEditing(asCopy=false){
  applySheetExtras(root,ui);const cleared=new Set([...editableBody.querySelectorAll('[data-answer-cleared]')].map(e=>e.dataset.answerId));const retiredAnswers=applyPresetSelections(root,ui.answers||new Map(),(live.retiredAnswers||[]).filter(([id])=>!cleared.has(id)));const retiredElements={...(live.retiredElements||{})};if(Array.isArray(retiredElements.charts)){retiredElements.charts=retiredElements.charts.map(([id,values])=>[id,values.filter(a=>{if(a.shown===undefined)return true;const current=ui.extras.charts.get(id)?.find(v=>v.id===a.id);return !current||current.value===a.shown})]).filter(([,values])=>values.length)}let saved={...live,retiredAnswers,retiredElements,title:$('#noteEditTitle').value.trim()||'Sem título',contentHtml:root.innerHTML,content:sheetText(root),modified:Date.now(),folderId:draft.folderId,tags:draft.tags,pinned:draft.pinned,favorite:draft.favorite,pinnedAt:draft.pinnedAt};
  const prior=noteItems;
  if(asCopy){saved={...saved,id:nextNoteId(),title:saved.title+' [cópia]',created:Date.now(),versions:[],pinned:false,favorite:false};delete saved.syncId;noteItems=[...prior,saved]}else noteItems=prior.map(n=>n===live?saved:n);
- if(!persistAppData()){noteItems=prior;return}noteEditMode=false;noteEditDraft=null;openNoteViewer(saved.id);renderNotes();toast('Ficha salva.',2400,'success')
+ if(!persistAppData()){noteItems=prior;flushNoteDraft();return}finishNoteRecoverySession(true);noteEditMode=false;noteEditDraft=null;openNoteViewer(saved.id);renderNotes();toast('Ficha salva.',2400,'success')
 }
 document.addEventListener('click',e=>{
  const body=$('#viewerNoteBody');if(!body?.contains(e.target)||trashViewingNoteId!==null||noteKind(activeViewerNote())!=='sheet')return;
@@ -2212,27 +2220,30 @@ function editorDeletionHitsTool(range,backward){
 
 /* Local crash recovery for editable notes and matrices. The committed note is never
    replaced by the draft until the user explicitly saves it. */
-function readNoteDrafts(strict=false){
- try{const raw=localStorage.getItem('grimorio-note-drafts-v1');if(!raw)return [];const rows=JSON.parse(raw);
- if(!Array.isArray(rows)||rows.length>8||rows.some(r=>!r||typeof r.id!=='string'||typeof r.isNew!=='boolean'||!Number.isFinite(r.savedAt)||!Number.isFinite(r.baseModified)||!r.note||String(r.note.id)!==r.id||typeof r.note.contentHtml!=='string'||typeof r.note.title!=='string'||!['note','matrix'].includes(noteKind(r.note))))throw Error('Rascunhos locais inválidos.');
+function validateNoteDrafts(rows){
+ if(!Array.isArray(rows)||rows.length>8||rows.some(r=>!r||typeof r.id!=='string'||!r.id||typeof r.isNew!=='boolean'||!Number.isFinite(r.savedAt)||!Number.isFinite(r.baseModified)||!r.note||String(r.note.id)!==r.id||typeof r.note.contentHtml!=='string'||typeof r.note.title!=='string'||!['note','matrix','sheet'].includes(r.note.noteType||'note')||(noteKind(r.note)==='sheet'&&(r.isNew||typeof r.note.matrixId!=='string')))||new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('Rascunhos inválidos ou acima do limite de oito.');
  return rows
+}
+function readNoteDrafts(strict=false){
+ try{const raw=localStorage.getItem('grimorio-note-drafts-v1');return raw?validateNoteDrafts(JSON.parse(raw)):[]
  }catch(e){if(strict)throw e;console.warn('Rascunhos locais não acessíveis',e);return []}
 }
 function writeNoteDrafts(rows){assertStorageCurrent();localStorage.setItem('grimorio-note-drafts-v1',JSON.stringify(rows))}
-let noteRecoverySession=null,noteRecoveryTimer=null,resumingNoteDraft=null,noteRecoveryWarned=false;
+let noteRecoverySession=null,noteRecoveryTimer=null,resumingNoteDraft=null,noteRecoveryWarned=false,noteRecoveryObserver=null;
 function noteRecoveryWarning(message){if(noteRecoveryWarned)return;noteRecoveryWarned=true;toast(message||'Não foi possível proteger o rascunho. Salve a nota manualmente.',4200,'error')}
 function noteRecoverySnapshot(){const snap=editorSnapshot(),{versions,...draft}=noteEditDraft;return window.GrimorioMedia.pack({...draft,title:snap.title,content:snap.content,contentHtml:snap.html})}
 function beginNoteRecoverySession(){
- clearTimeout(noteRecoveryTimer);noteRecoveryTimer=null;noteRecoveryWarned=false;noteRecoverySession=null;
- if(!noteEditMode||!noteEditDraft||sheetEditing())return;
+ clearTimeout(noteRecoveryTimer);noteRecoveryTimer=null;noteRecoveryObserver?.disconnect();noteRecoveryObserver=null;noteRecoveryWarned=false;noteRecoverySession=null;
+ if(!noteEditMode||!noteEditDraft)return;
  try{const id=String(noteEditDraft.id),resumed=resumingNoteDraft?.id===id?resumingNoteDraft:null,existing=readNoteDrafts(true).find(r=>r.id===id);
  if(existing&&!resumed){noteRecoveryWarning('Existe um rascunho anterior protegido. Esta edição não o substituirá.');return}
  noteRecoverySession={draft:noteEditDraft,id,baseModified:resumed?.baseModified??syncStamp(noteEditDraft),isNew:noteEditIsNew,baseline:JSON.stringify(noteRecoverySnapshot()),last:resumed?JSON.stringify(resumed.note):null,owned:!!resumed};
+ if(sheetEditing()){noteRecoveryObserver=new MutationObserver(()=>scheduleNoteDraft());noteRecoveryObserver.observe(editableBody,{attributes:true,childList:true,characterData:true,subtree:true})}
  }catch(e){noteRecoveryWarning(e.message)}
 }
 function flushNoteDraft(){
  clearTimeout(noteRecoveryTimer);noteRecoveryTimer=null;const session=noteRecoverySession;
- if(!session||!noteEditMode||noteEditDraft!==session.draft||sheetEditing())return false;
+ if(!session||!noteEditMode||noteEditDraft!==session.draft)return false;
  try{const note=noteRecoverySnapshot(),signature=JSON.stringify(note);if(signature===session.last||(!session.owned&&signature===session.baseline))return true;
  const rows=readNoteDrafts(true),index=rows.findIndex(r=>r.id===session.id);
  if(index>=0&&!session.owned)throw Error('Já existe um rascunho protegido para esta nota.');
@@ -2243,7 +2254,7 @@ function flushNoteDraft(){
 }
 function scheduleNoteDraft(){if(!noteRecoverySession||noteRecoverySession.draft!==noteEditDraft)return;clearTimeout(noteRecoveryTimer);noteRecoveryTimer=setTimeout(flushNoteDraft,650)}
 function finishNoteRecoverySession(saved=false){
- clearTimeout(noteRecoveryTimer);noteRecoveryTimer=null;const session=noteRecoverySession;noteRecoverySession=null;
+ clearTimeout(noteRecoveryTimer);noteRecoveryTimer=null;noteRecoveryObserver?.disconnect();noteRecoveryObserver=null;const session=noteRecoverySession;noteRecoverySession=null;
  if(!session||!session.owned&&!(saved&&session.originalId))return;
  try{writeNoteDrafts(readNoteDrafts(true).filter(r=>r.id!==session.id&&!(saved&&r.id===session.originalId)))}catch(e){noteRecoveryWarning('A nota foi encerrada, mas o rascunho anterior ainda está guardado.')}
 }
@@ -2256,20 +2267,40 @@ function openNoteDraftList(){
  if(noteEditMode||backupMergeBusy)return;
  const rows=readNoteDrafts();if(!rows.length){renderNotes();return}
  showOptionPanel('<div class="note-recovery-list"></div>','Rascunhos recuperáveis');const host=document.querySelector('.note-recovery-list');if(!host)return;
- const hint=document.createElement('small');hint.textContent='Edições interrompidas. As notas salvas não foram modificadas. Estes rascunhos ficam apenas neste dispositivo.';host.append(hint);
+ const hint=document.createElement('small');hint.textContent='Edições interrompidas. As notas salvas não foram modificadas. Os rascunhos também entram nas cópias de segurança.';host.append(hint);
  for(const row of rows.sort((a,b)=>b.savedAt-a.savedAt)){
- const card=document.createElement('div');card.className='note-recovery-row';const name=document.createElement('strong');name.textContent=row.note.title||'Sem título';const meta=document.createElement('small');meta.textContent=(noteKind(row.note)==='matrix'?'Matriz':'Nota')+' · '+new Date(row.savedAt).toLocaleString('pt-BR');const buttons=document.createElement('div');const resume=document.createElement('button');resume.type='button';resume.textContent='Retomar';resume.onclick=()=>{closePopovers();resumeNoteDraft(row)};const remove=document.createElement('button');remove.type='button';remove.textContent='Descartar';remove.onclick=()=>{closePopovers();showConfirm('Descartar rascunho?','A edição interrompida será excluída. A nota salva continuará intacta.',()=>{try{writeNoteDrafts(readNoteDrafts(true).filter(r=>r.id!==row.id));renderNotes()}catch(e){showNoteDetails('Falha ao descartar',e.message)}})};buttons.append(resume,remove);card.append(name,meta,buttons);host.append(card)
+ const card=document.createElement('div');card.className='note-recovery-row';const name=document.createElement('strong');name.textContent=row.note.title||'Sem título';const meta=document.createElement('small');meta.textContent=({matrix:'Matriz',sheet:'Ficha',note:'Nota'}[noteKind(row.note)])+' · '+new Date(row.savedAt).toLocaleString('pt-BR');const buttons=document.createElement('div');const resume=document.createElement('button');resume.type='button';resume.textContent='Retomar';resume.onclick=()=>{closePopovers();resumeNoteDraft(row)};const remove=document.createElement('button');remove.type='button';remove.textContent='Descartar';remove.onclick=()=>{closePopovers();showConfirm('Descartar rascunho?','A edição interrompida será excluída. A nota salva continuará intacta.',()=>{try{writeNoteDrafts(readNoteDrafts(true).filter(r=>r.id!==row.id));renderNotes()}catch(e){showNoteDetails('Falha ao descartar',e.message)}})};buttons.append(resume,remove);card.append(name,meta,buttons);host.append(card)
  }
+}
+function independentDraftNote(note,id,stamp){
+ const {syncId,matrixId,matrixStamp,retiredFields,retiredChoices,retiredFieldRepeats,retiredElements,retiredAnswers,...copy}=note;
+ return {...copy,id,noteType:'note',title:(note.title||'Sem título').slice(0,105)+' [recuperada]',created:stamp,modified:stamp,versions:[],pinned:false,favorite:false}
+}
+function mergeNoteDrafts(incoming){
+ const local=readNoteDrafts(true),rows=local.slice(),byId=new Map(rows.map(r=>[r.id,r]));
+ for(const source of incoming||[]){
+  const row=window.GrimorioMedia.pack(source),prior=byId.get(row.id);
+  if(!prior){rows.push(row);byId.set(row.id,row);continue}
+  if(syncSignature(prior.note)===syncSignature(row.note)&&prior.baseModified===row.baseModified&&prior.isNew===row.isNew)continue;
+  // A competing draft must not overwrite the current local draft.
+  let i=0;while(true){const id='draft-recovery-'+encodeURIComponent(row.id)+'-'+row.savedAt+(i?'-'+i:'');
+   const note=independentDraftNote(row.note,id,row.savedAt),candidate={id,isNew:true,baseModified:row.savedAt,savedAt:row.savedAt,note};
+   const existing=byId.get(id);if(!existing){rows.push(candidate);byId.set(id,candidate);break}
+   if(syncSignature(existing.note)===syncSignature(note))break;i++
+  }
+ }
+ if(rows.length>8)throw Error('A mesclagem ultrapassaria oito rascunhos. Salve ou descarte alguns rascunhos locais e tente novamente. Nenhum rascunho foi substituído.');
+ return validateNoteDrafts(rows)
 }
 function resumeNoteDraft(row){
  if(noteEditMode||backupMergeBusy)return;
  try{
  const current=readNoteDrafts(true).find(r=>r.id===row.id);if(!current)return;row=current;
  const live=noteItems.find(n=>String(n.id)===row.id),collision=[...trashItems,...archivedItems].some(n=>String(n.id)===row.id);
- const safe=row.isNew?!live&&!collision:!!live&&syncStamp(live)===row.baseModified&&noteKind(live)===noteKind(row.note);
+ const safe=row.isNew?!live&&!collision:!!live&&syncStamp(live)===row.baseModified&&noteKind(live)===noteKind(row.note)&&(noteKind(row.note)!=='sheet'||live.matrixStamp===row.note.matrixStamp&&live.matrixId===row.note.matrixId);
  const restore=(copy=false)=>{
   const recovered=window.GrimorioMedia.unpack(row.note);if(!safe&&!copy)return;
-  if(copy){const prior=row.id;recovered.id=nextNoteId();delete recovered.syncId;recovered.versions=[];recovered.title=(recovered.title||'Sem título')+' [recuperada]';recovered.created=Date.now();recovered.modified=recovered.created;recovered.pinned=false;recovered.favorite=false;
+  if(copy){const prior=row.id;Object.assign(recovered,independentDraftNote(recovered,nextNoteId(),Date.now()));delete recovered.syncId;for(const key of ['matrixId','matrixStamp','retiredFields','retiredChoices','retiredFieldRepeats','retiredElements','retiredAnswers'])delete recovered[key];if(recovered.folderId&&!findFolder(recovered.folderId))recovered.folderId=null;
    // Keep the old draft until the recovered copy is explicitly saved or discarded.
    resumingNoteDraft=null;noteEditDraft=recovered;noteEditIsNew=true;showNewNoteDraft();
    if(noteRecoverySession)noteRecoverySession.originalId=prior;return
@@ -2279,12 +2310,12 @@ function resumeNoteDraft(row){
   noteEditIsNew=row.isNew;resumingNoteDraft=row;
   try{if(row.isNew)showNewNoteDraft();else beginNoteEditing('content',false)}finally{resumingNoteDraft=null}
  };
- if(!safe){showConfirm('Nota original alterada','A nota original foi alterada ou removida depois desta edição. Retome o rascunho como uma nova nota, sem substituir o conteúdo atual.',()=>restore(true),{label:'Recuperar como cópia',destructive:false});return}
+ if(!safe){showConfirm('Nota original alterada','A nota original ou sua matriz foi alterada ou removida depois desta edição. Retome o rascunho como uma nota independente, sem substituir o conteúdo atual ou alterar a matriz.',()=>restore(true),{label:'Recuperar como cópia',destructive:false});return}
  restore()
  }catch(e){showNoteDetails('Não foi possível retomar',e.message||'Preserve o rascunho e tente novamente.')}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNoteDraft()});
 window.addEventListener('pagehide',()=>flushNoteDraft());
 // Capture edits to individual controls and title changes, even if no history step is emitted.
-document.addEventListener('input',e=>{if(noteEditMode&&(e.target.id==='noteEditTitle'||editableBody.contains(e.target)))scheduleNoteDraft()});
-document.addEventListener('change',e=>{if(noteEditMode&&editableBody.contains(e.target))scheduleNoteDraft()});
+document.addEventListener('input',e=>{if(noteEditMode&&(e.target.id==='noteEditTitle'||editableBody.contains(e.target)))scheduleNoteDraft()},true);
+document.addEventListener('change',e=>{if(noteEditMode&&editableBody.contains(e.target))scheduleNoteDraft()},true);

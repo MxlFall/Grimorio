@@ -16,7 +16,7 @@ async function transaction(mode,action){const d=await db();return new Promise((r
 function dataUrl(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=()=>rej(r.error);r.readAsDataURL(blob)})}
 function toBlob(src){const m=/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(src);if(!m)throw Error('Formato de imagem não compatível.');const str=atob(m[2]),bytes=new Uint8Array(str.length);for(let i=0;i<str.length;i++)bytes[i]=str.charCodeAt(i);return new Blob([bytes],{type:m[1]})}
 function token(id,crop){return 'grim-media-v1:'+encodeURIComponent(id)+(crop?':'+crop.join(','):'')+';'}
-function remember(record,src){if(!record?.id||!src)return src;const id=String(record.id);originals.set(id,{...record,src});sources.set(src,id);return src}
+function remember(record,src){if(!record?.id||!src)return src;const id=String(record.id);originals.set(id,{src});sources.set(src,id);return src}
 function describe(src){if(missingViews.has(src)){const v=missingViews.get(src);return {id:v.id,src,crop:v.crop,missing:true}}if(views.has(src)){const v=views.get(src);return {id:v.id,src:originals.get(v.id)?.src||src,crop:v.crop}}const id=sources.get(src);return id?{id,src:originals.get(id)?.src||src,crop:null}:{id:null,src,crop:null}}
 async function matchingLegacyOriginal(blob,src){
  let after=null;
