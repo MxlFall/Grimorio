@@ -15,6 +15,7 @@ if(!gradle.includes("com.google.android.gms:play-services-auth:")) {
  if(!/dependencies\s*\{/.test(gradle))throw Error("Bloco de dependências Android não encontrado");
  gradle=gradle.replace(/dependencies\s*\{/,'dependencies {\n    implementation "com.google.android.gms:play-services-auth:21.2.0"');
 }
+if(!gradle.includes('androidx.core:core-splashscreen:'))gradle=gradle.replace(/dependencies\s*\{/,'dependencies {\n    implementation "androidx.core:core-splashscreen:1.0.1"');
 writeFileSync(file,gradle);
 const manifestFile="android/app/src/main/AndroidManifest.xml";
 let manifest=readFileSync(manifestFile,"utf8");

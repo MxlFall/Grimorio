@@ -121,6 +121,11 @@ public class GrimorioFilesPlugin extends Plugin {
         if (session == null || !session.equals(call.getString("session"))) throw new IOException("Sessão de arquivo expirada.");
     }
     @PluginMethod
+    public void startupReady(PluginCall call){
+        if(getActivity() instanceof MainActivity)((MainActivity)getActivity()).markStartupReady();
+        call.resolve();
+    }
+    @PluginMethod
     public void folderStatus(PluginCall call) {
         boolean authorized=false;
         Uri folder=authorizedFolder();if(folder!=null)try{ensureDirectory(folder);authorized=true;}catch(Exception ignored){}

@@ -281,7 +281,7 @@ try{
    label.nodeValue='Voltar';button.setAttribute('aria-label','Voltar');applyLanguage();const second=[label.nodeValue,button.getAttribute('aria-label')];
    appSettings.language='pt';applyLanguage();const reverted=[label.nodeValue,button.getAttribute('aria-label')];host.remove();
    let contrast=true;
-   for(const theme of ['light','dark','parchment'])for(const background of ['','#ffffff','#000000','#808080']){Object.assign(appSettings,{theme,background,accent:'#777777'});applyAppAppearance();const style=document.body.style;for(const key of ['--paper','--paper-light','--paper-deep','--accent-soft'])contrast=contrast&&themeContrast(style.getPropertyValue('--ink'),style.getPropertyValue(key))>=4.5}
+   for(const theme of ['light','dark','parchment','graphite','ocean','forest','auto'])for(const background of ['','#ffffff','#000000','#808080']){Object.assign(appSettings,{theme,background,accent:'#777777'});applyAppAppearance();const style=document.body.style;for(const key of ['--paper','--paper-light','--paper-deep','--accent-soft'])contrast=contrast&&themeContrast(style.getPropertyValue('--ink'),style.getPropertyValue(key))>=4.5}
    selectedSlot=1;setUtility('Pergaminhos');return {first,second,reverted,contrast,slot:selectedSlot};
   });
   assert.deepEqual(result,{first:['Save','Save'],second:['Back','Back'],reverted:['Voltar','Voltar'],contrast:true,slot:null});
@@ -430,6 +430,18 @@ try{
   assert.equal(result.images.length,1);assert.ok(result.images[0].top>=-.01);assert.ok(result.images[0].bottom<=result.images[0].limit+.01);assert.equal(result.tablePages,1);assert.equal(result.early,100);
  });
  console.log("PASS: proteção de imagens, tabelas e quebra antecipada");
+ // Both headers share a logical data row/column, regardless of insertion order.
+ await session(async page=>{
+  const result=await page.evaluate(()=>{
+   createNewNote();writeEditorContent('<table><tbody><tr><td>A1</td><td>B1</td></tr><tr><td>A2</td><td>B2</td></tr></tbody></table><table><tbody><tr><td>C1</td><td>D1</td></tr><tr><td>C2</td><td>D2</td></tr></tbody></table>');
+   const tables=[...document.querySelectorAll('#viewerNoteBody table')];
+   tableCaret(tables[0].tBodies[0].rows[1].cells[1]);addTableHeader('top');tables[0].tHead.rows[0].cells[1].textContent='B';tableCaret(tables[0].tHead.rows[0].cells[1]);addTableHeader('side');tables[0].tBodies[0].rows[1].cells[0].textContent='2';
+   tableCaret(tables[1].tBodies[0].rows[1].cells[1]);addTableHeader('side');tables[1].tBodies[0].rows[1].cells[0].textContent='2';tableCaret(tables[1].tBodies[0].rows[1].cells[0]);addTableHeader('top');tables[1].tHead.rows[0].cells[2].textContent='D';
+   return tables.map(table=>({corner:table.tHead.rows[0].cells[0].dataset.tableHeader,top:table.tHead.rows[0].cells[2].textContent,side:table.tBodies[0].rows[1].cells[0].textContent,data:table.tBodies[0].rows[1].cells[2].textContent,widths:[...table.rows].map(r=>r.cells.length)}));
+  });
+  assert.deepEqual(result,[{corner:'corner-placeholder',top:'B',side:'2',data:'B2',widths:[3,3,3]},{corner:'corner-placeholder',top:'D',side:'2',data:'D2',widths:[3,3,3]}]);
+ });
+ console.log("PASS: cabeçalhos superior/lateral na mesma tabela, em ambas as ordens");
  // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
  await session(async page=>{
   await page.evaluate(()=>{
