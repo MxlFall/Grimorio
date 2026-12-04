@@ -298,7 +298,7 @@ try{
  });
  console.log("PASS: configurações, contraste, idiomas, fontes e atalhos");
 
- // 0.8.1: computed interface colors across all six presets, without recoloring note content.
+ // 0.9.0: computed interface colors across all six presets, without recoloring note content.
  await session(async page=>{
   const audit=await page.evaluate(()=>{
    const host=document.createElement('div');host.style.cssText='position:absolute;left:-10000px;top:0';
@@ -333,7 +333,54 @@ try{
   });
   assert.deepEqual(audit,[]);
  });
- console.log("PASS: 0.8.1 — interface adaptável nos seis temas");
+ console.log("PASS: 0.9.0 — interface adaptável nos seis temas");
+
+ // 0.9.0: actual note creation, editing, saving, re-opening, history and export across six themes.
+ await session(async page=>{
+  const audit=await page.evaluate(async()=>{
+   const failures=[],themes={light:'#f9f6f2',dark:'#908f8d',parchment:'#f8f6f2',graphite:'#949597',ocean:'#8b969c',forest:'#8f9894'};
+   const viewer=document.querySelector('#noteViewer'),body=document.querySelector('#viewerNoteBody');
+   const check=(condition,label)=>{if(!condition)failures.push(label)};
+   const hex=(el,prop)=>themeColor(getComputedStyle(el)[prop],'');
+   for(const [theme,paper] of Object.entries(themes)){
+    Object.assign(appSettings,{theme,background:'',accent:''});applyAppAppearance();
+    setUtility('Pergaminhos');createNewNote();
+    document.querySelector('#noteEditTitle').value='Papel '+theme;
+    writeEditorContent('<p><span style="color:#123456">Texto preservado</span></p>');
+    check(hex(viewer,'backgroundColor')===paper,theme+' edit paper');
+    check(themeContrast(hex(body,'color'),paper)>=4.5,theme+' edit contrast');
+    check(noteEditDraft.defaultBackground==='',theme+' dynamic default');
+    saveNoteEditing();
+    const n=noteItems.find(n=>n.title==='Papel '+theme);
+    check(!!n,theme+' save');
+    if(!n){discardNoteEditing(false);continue}
+    check(n.defaultBackground==='',theme+' stored color unchanged');
+    check(hex(viewer,'backgroundColor')===paper,theme+' view paper');
+    check(hex(body.querySelector('span'),'color')==='#123456',theme+' explicit span');
+    closeNoteViewer();openNoteViewer(n.id);
+    check(hex(viewer,'backgroundColor')===paper,theme+' reopen');
+    const doc=await GrimorioRichExport.test.prepare({...n,id:'non-visible-'+theme});
+    check(themeColor(doc.paper.style.backgroundColor,'')===paper,theme+' export paper');
+    closeNoteViewer();
+   }
+   Object.assign(appSettings,{theme:'ocean',background:'#204060',accent:''});applyAppAppearance();
+   check(noteDefaultPaper({})==='#90a0b0','custom app background');
+   check(noteDefaultPaper({defaultBackground:'#123456'})==='#123456','explicit note paper');
+   check(noteDefaultInk({defaultBackground:'#123456'})==='#ffffff','automatic ink on dark custom paper');
+   createNewNote();document.querySelector('#noteEditTitle').value='Papel personalizado';writeEditorContent('<p>Teste</p>');
+   noteEditDraft.defaultBackground='#123456';noteEditDraft.defaultFontColor='#abcdef';applyNoteTitleSurface(noteEditDraft);
+   check(hex(viewer,'backgroundColor')==='#123456'&&hex(body,'color')==='#abcdef','custom note edit');
+   saveNoteEditing();const custom=noteItems.find(n=>n.title==='Papel personalizado');
+   check(custom.defaultBackground==='#123456'&&custom.defaultFontColor==='#abcdef','custom note persisted');
+   check(hex(viewer,'backgroundColor')==='#123456'&&hex(body,'color')==='#abcdef','custom note view');
+   return failures;
+  });
+  assert.deepEqual(audit,[]);
+  await boot(page);
+  const persisted=await page.evaluate(()=>{const n=noteItems.find(n=>n.title==='Papel personalizado');openNoteViewer(n.id);return [n.defaultBackground,n.defaultFontColor,themeColor(getComputedStyle(document.querySelector('#noteViewer')).backgroundColor,''),themeColor(getComputedStyle(document.querySelector('#viewerNoteBody')).color,'')]});
+  assert.deepEqual(persisted,['#123456','#abcdef','#123456','#abcdef']);
+ });
+ console.log("PASS: 0.9.0 — papel das notas, contraste, edição, persistência e exportação nos seis temas");
  // Interface: graphite persistence, note title contrast, selection and dedicated backup.
  await session(async page=>{
   await page.evaluate(()=>openSettings());
@@ -575,7 +622,7 @@ try{
    GrimorioClearThumbnails();
    return {legacy:GrimorioMedia.describe(restored).id,dedup:restored===again,boot:diagnostic.bootMs,phase:diagnostic.phases.length,version:diagnostic.version,privateData:report.includes('PRIVATE_AUDIT_NOTE'),thumbs:GrimorioThumbnailStats()};
   });
-  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.8.1');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
+  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.9.0');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
  });
  console.log("PASS: identidade de imagens legadas, diagnóstico técnico e limpeza do cache");
  // Sheet recovery and schema v8 backups retain uncommitted changes and never overwrite competing drafts.
