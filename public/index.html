@@ -159,7 +159,7 @@ function applyAppAppearance(){
         <div class="backup-accordion-content">
           <button type="button" data-backup-action="export">Criar backup local</button>
           <details class="backup-subsection"><summary>Backups salvos</summary><div class="backup-subcontent"><button type="button" data-backup-action="import">Consultar cópias</button><div id="localBackupList" class="drive-backup-list hidden" aria-live="polite"></div></div></details>
-          <button type="button" data-backup-action="import-other">Importar de outro local</button>
+          <button type="button" data-backup-action="import-other">Importar de outro local</button><button type="button" data-backup-action="inspect-other">Conferir arquivo sem importar</button><details class="backup-subsection"><summary>Segurança da restauração</summary><div class="backup-subcontent"><label><input type="checkbox" id="backupPreMerge" checked> Criar cópia local antes de mesclar (Android)</label><small>A cópia preventiva é ativada por padrão no APK. Se não puder ser gravada, a mesclagem será interrompida. Nenhuma cópia é apagada automaticamente.</small><small>Conferir um backup verifica sua integridade, mas não importa nada. Os arquivos JSON não são criptografados; mantenha-os em local seguro.</small></div></details>
           <details class="backup-subsection"><summary>Sobre o backup local</summary><div class="backup-subcontent"><small>Selecione um arquivo JSON em outra pasta do dispositivo ou em um provedor de arquivos.</small><small>Inclui notas, imagens, formatações, pastas e histórico. A importação mescla os conteúdos, preservando os dados atuais. A lixeira permanece neste dispositivo.</small><small id="androidBackupFolder" hidden>Android: autorize Documents ou Documents/Grimório. O aplicativo criará a pasta, se necessário.</small></div></details>
         </div>
       </details>
@@ -200,7 +200,7 @@ function applyAppAppearance(){
             <div class="settings-field"><button class="settings-sub-toggle" type="button" data-settings-expand="background">Fundo <span>⌄</span></button><div class="settings-sub-content hidden" id="backgroundChoices"><div class="settings-actions"><button type="button" data-editor-cancel="background">Cancelar</button><button type="button" data-editor-apply="background">✓ Pronto</button></div></div></div>
           </div></section>
           <section class="settings-group" data-settings-group="fonts"><button class="settings-group-toggle" type="button"><span>Fontes importadas</span><span class="settings-chevron">⌄</span></button><div class="settings-group-content hidden" id="customFontSettings"><button type="button" id="customFontImport">Importar fontes</button><input type="file" id="customFontFiles" accept=".ttf,.otf,.woff,.woff2,.zip" multiple hidden><small>TTF, OTF, WOFF, WOFF2 ou ZIP compatível. Até 5 MB por fonte. Se o Android não abrir o ZIP, extraia os arquivos antes.</small><p id="customFontUsage"></p><p id="customFontStatus" role="status" aria-live="polite"></p><div id="customFontList"></div><small>As fontes importadas ficam disponíveis nas opções de formatação e entram nos backups. Respeite as licenças dos arquivos.</small></div></section>
-          <section class="settings-group" data-settings-group="diagnostics"><button class="settings-group-toggle" type="button"><span>Sobre e diagnóstico</span><span class="settings-chevron">⌄</span></button><div class="settings-group-content hidden" id="diagnosticsSettings"><strong>Grimório 0.6.2</strong><small>Dados técnicos desta sessão. Nenhum texto de nota, imagem, fonte, caminho pessoal ou credencial é incluído. Nada é enviado automaticamente.</small><button type="button" id="diagnosticRefresh">Consultar diagnóstico</button><pre id="diagnosticOutput" aria-live="polite">Consulte para ver o relatório técnico.</pre><button type="button" id="diagnosticCopy">Copiar diagnóstico</button><small id="diagnosticStatus" role="status"></small></div></section>
+          <section class="settings-group" data-settings-group="diagnostics"><button class="settings-group-toggle" type="button"><span>Sobre e diagnóstico</span><span class="settings-chevron">⌄</span></button><div class="settings-group-content hidden" id="diagnosticsSettings"><strong>Grimório 0.7.0</strong><small>Dados técnicos desta sessão. Nenhum texto de nota, imagem, fonte, caminho pessoal ou credencial é incluído. Nada é enviado automaticamente.</small><button type="button" id="diagnosticRefresh">Consultar diagnóstico</button><pre id="diagnosticOutput" aria-live="polite">Consulte para ver o relatório técnico.</pre><button type="button" id="diagnosticCopy">Copiar diagnóstico</button><small id="diagnosticStatus" role="status"></small></div></section>
           <section class="settings-group" data-settings-group="storage"><button class="settings-group-toggle" type="button"><span>Armazenamento</span><span class="settings-chevron">⌄</span></button><div class="settings-group-content hidden" id="storageSettings">
             <label for="storageQuality">Qualidade de novas imagens</label><select id="storageQuality"><option value="original">Original — sem redução</option><option value="balanced">Equilibrada — até 2560 px</option><option value="economic">Econômica — até 1280 px</option></select>
             <small>Aplica-se a novas importações JPEG e PNG estáticas quando a compressão reduz o arquivo. Outros formatos são preservados. A compressão pode descartar detalhes e metadados; não modifica imagens já salvas.</small>
@@ -239,7 +239,7 @@ function applyAppAppearance(){
       <div class="folder-row nested"><span class="folder-name"><span class="tree-elbow">└</span><span class="folder-symbol">▱</span> Personagens</span><button class="folder-more" aria-label="Opções da pasta">⋮</button></div>
       <div class="folder-row"><span class="folder-name"><span class="folder-symbol">▱</span> Histórias</span><button class="folder-more" aria-label="Opções da pasta">⋮</button></div>
     </div>
-    <input type="file" id="backupImportFile" accept=".json,application/json" hidden>
+    <input type="file" id="backupImportFile" accept=".json,application/json" hidden><input type="file" id="backupInspectFile" accept=".json,application/json" hidden>
     <div class="panel-bottom">
       <button class="bottom-action" data-action="Lixeira"><span>♧</span><small>Lixeira</small></button>
       <button type="button" class="bottom-action" data-action="Arquivados"><span class="bottom-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v12h14V8M9 12h6"/></svg></span><small>Arquivados</small></button>
@@ -266,10 +266,10 @@ function applyAppAppearance(){
   </div>
   <!-- -->
   <script src="/media-store.js?v=594"></script>
-  <script src="/font-store.js?v=594"></script>
+  <script src="/font-store.js?v=595"></script>
   <script>
     (async()=>{
-      const release='594', appScripts=[['Galeria','/gallery-app.js?v=593'],['Cronologia','/chronology.js?v=582'],['Calculadora','/calculator.js?v=491'],['Roleta','/roulette.js?v=1'],['Aplicativo','/app.js?v=594'],['Exportação de notas','/note-export.js?v=590'],['Vínculos','/vinculos-app.js?v=582'],['Backup','/drive-backup.js?v=587']];
+      const release='595', appScripts=[['Galeria','/gallery-app.js?v=593'],['Cronologia','/chronology.js?v=582'],['Calculadora','/calculator.js?v=491'],['Roleta','/roulette.js?v=1'],['Aplicativo','/app.js?v=595'],['Exportação de notas','/note-export.js?v=590'],['Vínculos','/vinculos-app.js?v=582'],['Backup','/drive-backup.js?v=595']];
       let stage='Armazenamento local';
       const bootStart=performance.now(),timings=[],technicalErrors=[];
       let phaseStart=bootStart,bootTotal=null;
@@ -283,7 +283,7 @@ function applyAppAppearance(){
       window.addEventListener('unhandledrejection',()=>recordTechnicalError('Operação rejeitada',''));
       window.GrimorioDiagnostics=()=>{
         const media=window.GrimorioMedia?.memorySummary?.()||{},thumbs=window.GrimorioThumbnailStats?.()||{};
-        return {version:'0.6.2',bootMs:bootTotal,stage,phases:timings.slice(),errors:technicalErrors.slice(),platform:window.GrimorioAndroidFiles?.isAndroid()?'Android':'Web',memoryHintGB:navigator.deviceMemory||null,threads:navigator.hardwareConcurrency||null,media,thumbnails:thumbs,fonts:window.GrimorioFonts?.list?.().length||0}
+        return {version:'0.7.0',bootMs:bootTotal,stage,phases:timings.slice(),errors:technicalErrors.slice(),platform:window.GrimorioAndroidFiles?.isAndroid()?'Android':'Web',memoryHintGB:navigator.deviceMemory||null,threads:navigator.hardwareConcurrency||null,media,thumbnails:thumbs,fonts:window.GrimorioFonts?.list?.().length||0}
       };
 
       const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -344,7 +344,7 @@ function applyAppAppearance(){
         phase('Verificação de dados e imagens');if(!window.GrimorioMedia)await loadScript('/media-store.js?v=594','Armazenamento',true);
         try{await window.GrimorioMedia.preload()}catch(err){if(['AbortError','UnknownError','InvalidStateError','NotReadableError','QuotaExceededError'].includes(err?.name)||err?.code==='IMAGE_DB_BLOCKED'){await wait(700);await window.GrimorioMedia.preload()}else throw err}
         phase('Migração de imagens antigas');await window.GrimorioMedia.migrateLegacy();
-        phase('Biblioteca de fontes');if(!window.GrimorioFonts)await loadScript('/font-store.js?v=594','Fontes',true);await window.GrimorioFonts.init();
+        phase('Biblioteca de fontes');if(!window.GrimorioFonts)await loadScript('/font-store.js?v=595','Fontes',true);await window.GrimorioFonts.init();
         for(const [name,src] of appScripts){phase('Carregamento: '+name);try{await loadScript(src,name)}catch(err){if(err.code!=='SCRIPT_LOAD')throw err;await wait(350);await loadScript(src,name,true)}}
         phase('Conclusão');bootTotal=Math.round(performance.now()-bootStart);document.body.classList.remove('grim-booting');document.getElementById('grimBootNotice')?.remove();try{showMissingImages()}catch(err){console.warn('Aviso de imagens indisponível',err)}
       }catch(error){recordTechnicalError('Falha de inicialização','');showRecovery(error)}

@@ -538,15 +538,15 @@ try{
    GrimorioClearThumbnails();
    return {legacy:GrimorioMedia.describe(restored).id,dedup:restored===again,boot:diagnostic.bootMs,phase:diagnostic.phases.length,version:diagnostic.version,privateData:report.includes('PRIVATE_AUDIT_NOTE'),thumbs:GrimorioThumbnailStats()};
   });
-  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.6.2');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
+  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.7.0');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
  });
  console.log("PASS: identidade de imagens legadas, diagnóstico técnico e limpeza do cache");
  // Sheet recovery and schema v8 backups retain uncommitted changes and never overwrite competing drafts.
  const sheetDraftBackup=await session(async page=>{
   const result=await page.evaluate(async()=>{
    const el=document.createElement('span');drawNoteField(el,{id:'recover-sheet-field',value:'',kind:'text'});
-   const matrix={id:'recover-sheet-matrix',noteType:'matrix',title:'Matriz recuperação',created:1,modified:1,photos:[],contentHtml:'<p>'+el.outerHTML+'</p>'};
-   const sheet=applySheetTemplate(matrix,{id:'recover-sheet',noteType:'sheet',matrixId:matrix.id,title:'Ficha recuperação',created:2,modified:2,versions:[]},true);
+   const matrix={id:'recover-sheet-matrix',noteType:'matrix',title:'Matriz recuperação',created:1,modified:1,photos:[],tags:[],contentHtml:'<p>'+el.outerHTML+'</p>'};
+   const sheet=applySheetTemplate(matrix,{id:'recover-sheet',noteType:'sheet',matrixId:matrix.id,title:'Ficha recuperação',created:2,modified:2,tags:[],versions:[]},true);
    noteItems=[...noteItems,matrix,sheet];if(!persistAppData())throw Error('Ficha não salva');
    const live=noteItems.find(n=>n.id===sheet.id);openNoteViewer(live.id);openNoteEditor(live,'content',false);
    const input=document.querySelector('#viewerNoteBody .note-field-control');input.value='Espada de teste';syncInlineField(input,true);
@@ -562,6 +562,7 @@ try{
   assert.equal(result.saved,'');assert.equal(result.draft,'Espada de teste');assert.equal(result.backup.schemaVersion,8);assert.equal(result.backup.data.noteDrafts.length,1);assert.equal(result.conflicts,2);assert.equal(result.conflictKind,'note');assert.equal(result.unchanged,true);
   await boot(page);
   await page.evaluate(()=>resumeNoteDraft(readNoteDrafts()[0]));
+  assert.equal(await page.evaluate(()=>noteEditMode?true:$('#dialogTitle').textContent+' — '+$('#dialogCopy').textContent),true);
   assert.equal(await page.locator('#viewerNoteBody .note-field-control').inputValue(),'Espada de teste');
   await page.evaluate(()=>saveNoteEditing());
   assert.equal(await page.evaluate(()=>readNoteDrafts().length),0);
@@ -573,6 +574,7 @@ try{
   const result=await page.evaluate(()=>({drafts:readNoteDrafts().length,original:sheetValues(noteItems.find(n=>n.id==='recover-sheet')).fields.get('recover-sheet-field')}));
   assert.deepEqual(result,{drafts:1,original:''});
   await page.evaluate(()=>resumeNoteDraft(readNoteDrafts()[0]));
+  assert.equal(await page.evaluate(()=>noteEditMode?true:$('#dialogTitle').textContent+' — '+$('#dialogCopy').textContent),true);
   assert.equal(await page.locator('#viewerNoteBody .note-field-control').inputValue(),'Espada de teste');
  });
  await session(async page=>{
@@ -580,6 +582,21 @@ try{
   assert.ok(count>=2&&count<20);
  });
  console.log("PASS: rascunhos de fichas, backup v8, conflitos e limite de memória do histórico");
+ // Read-only backup audit verifies byte identities even with a recomputed global digest.
+ await session(async page=>{
+  const report=await page.evaluate(async payload=>{
+   const before=JSON.stringify(Object.entries(localStorage).sort());
+   const result=await auditBackup(payload);
+   const damaged=JSON.parse(JSON.stringify(payload));damaged.media[0].id='img-'+'a'.repeat(64);damaged.data.notes=JSON.parse(JSON.stringify(damaged.data.notes).replaceAll(payload.media[0].id,damaged.media[0].id));damaged.data.missingMediaIds=[...GrimorioMedia.idsIn(damaged.data)].filter(id=>!damaged.media.some(x=>x.id===id));damaged.integrity.digest=await backupDigest(damaged.data,damaged.media);
+   let rejected=false;try{await auditBackup(damaged)}catch(e){rejected=e.message.includes('identificador original')}
+   const after=JSON.stringify(Object.entries(localStorage).sort());
+   return {result,rejected,unchanged:before===after}
+  },backups.complete);
+  assert.equal(report.result.integrity,true);assert.equal(report.result.verified,1);assert.equal(report.rejected,true);assert.equal(report.unchanged,true);
+  await page.evaluate(payload=>inspectLocalBackupFile(new File([JSON.stringify(payload)],'conferencia.json',{type:'application/json'})),backups.complete);
+  assert.equal(await page.locator('#dialogTitle').textContent(),'Backup conferido');
+ });
+ console.log("PASS: verificação de backup somente leitura, identidades dos arquivos e integridade");
  // Final audit: Android back button closes the topmost layer, and cancels archive/trash selections.
  await session(async page=>{
   await page.evaluate(()=>{
