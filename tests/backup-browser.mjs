@@ -297,6 +297,39 @@ try{
   assert.equal(await page.evaluate(()=>defaultNoteSettings.font),'Roboto');
  });
  console.log("PASS: configurações, contraste, idiomas, fontes e atalhos");
+
+ // 0.8.0: computed interface colors across all six presets, without recoloring note content.
+ await session(async page=>{
+  const audit=await page.evaluate(()=>{
+   const host=document.createElement('div');host.style.cssText='position:absolute;left:-10000px;top:0';
+   host.innerHTML='<div class="editor-fixed-bar"><button class="is-current">Ativo</button><button disabled>Inativo</button></div><div class="selection-bar"><button>Seleção</button></div><div class="dialog"><button class="quiet-button">Cancelar</button><button class="primary-button">Confirmar</button><input placeholder="Nome"></div><div class="calculator-keys"><button class="calc-equals">=</button></div><div class="vinculos-utility"><button class="vinculos-search-result">Pessoa</button><button class="date-picker-option selected">Dia</button></div><div class="note-element-card"><button data-element-cancel>Cancelar</button></div><div class="note-body-editable"><span style="color:#123456;background:#fedcba">Conteúdo</span></div>';
+   document.body.append(host);
+   const failures=[],themes=['light','dark','parchment','graphite','ocean','forest'];
+   const rgb=value=>{const x=value.match(/[0-9.]+/g);return x?'#'+x.slice(0,3).map(n=>Math.round(Number(n)).toString(16).padStart(2,'0')).join(''):value};
+   for(const theme of themes){
+    Object.assign(appSettings,{theme,background:'',accent:''});applyAppAppearance();
+    const body=getComputedStyle(document.body),token=k=>body.getPropertyValue(k).trim();
+    const check=(selector,property,key)=>{const actual=rgb(getComputedStyle(host.querySelector(selector))[property]);if(actual!==token(key).toLowerCase())failures.push([theme,selector,property,actual,token(key)])};
+    check('.editor-fixed-bar','backgroundColor','--chrome-bg');
+    check('.editor-fixed-bar .is-current','backgroundColor','--accent');
+    check('.editor-fixed-bar .is-current','color','--on-accent');
+    check('.selection-bar','backgroundColor','--paper-light');
+    check('.selection-bar button','color','--ink');
+    check('.dialog','backgroundColor','--paper-light');
+    check('.dialog .primary-button','color','--on-accent');
+    check('.calculator-keys .calc-equals','color','--on-accent');
+    check('.vinculos-search-result','backgroundColor','--paper-light');
+    check('.date-picker-option.selected','backgroundColor','--accent-soft');
+    for(const [fg,bg] of [['--ink','--paper-light'],['--on-accent','--accent'],['--on-danger','--danger'],['--chrome-ink','--chrome-bg']])if(themeContrast(token(fg),token(bg))<4.5)failures.push([theme,fg,bg,'contrast']);
+    if(getComputedStyle(host.querySelector('.editor-fixed-bar button:disabled')).opacity!=='0.45')failures.push([theme,'disabled']);
+    const content=getComputedStyle(host.querySelector('.note-body-editable span'));
+    if(content.color!=='rgb(18, 52, 86)'||content.backgroundColor!=='rgb(254, 220, 186)')failures.push([theme,'note content']);
+   }
+   host.remove();return failures;
+  });
+  assert.deepEqual(audit,[]);
+ });
+ console.log("PASS: 0.8.0 — interface adaptável nos seis temas");
  // Interface: graphite persistence, note title contrast, selection and dedicated backup.
  await session(async page=>{
   await page.evaluate(()=>openSettings());
@@ -538,7 +571,7 @@ try{
    GrimorioClearThumbnails();
    return {legacy:GrimorioMedia.describe(restored).id,dedup:restored===again,boot:diagnostic.bootMs,phase:diagnostic.phases.length,version:diagnostic.version,privateData:report.includes('PRIVATE_AUDIT_NOTE'),thumbs:GrimorioThumbnailStats()};
   });
-  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.7.0');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
+  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.8.0');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
  });
  console.log("PASS: identidade de imagens legadas, diagnóstico técnico e limpeza do cache");
  // Sheet recovery and schema v8 backups retain uncommitted changes and never overwrite competing drafts.

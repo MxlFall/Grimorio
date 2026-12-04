@@ -1,0 +1,105 @@
+/* Grimório 0.8.0 — acabamento visual compartilhado.
+ * Interface apenas: não recolorir conteúdo de notas, imagens, paletas,
+ * relações, eventos, dados de gráficos ou faces da roleta.
+ * Carregado depois dos módulos para eliminar divergências de cascata. */
+body {
+  --ui-control-radius:7px;
+  --ui-chrome-line:color-mix(in srgb,var(--chrome-bg) 68%,var(--chrome-ink));
+  --ui-chrome-active:color-mix(in srgb,var(--chrome-bg) 76%,var(--chrome-ink));
+  --ui-chrome-soft:color-mix(in srgb,var(--chrome-bg) 88%,var(--chrome-ink));
+  --ui-chrome-muted:color-mix(in srgb,var(--chrome-ink) 82%,var(--chrome-bg));
+  --ui-ring:var(--accent-ink);
+}
+/* Estrutura e barras de comandos. A seleção de listas é superfície clara
+   ou escura do aplicativo, não a barra de edição do documento. */
+body:is([data-theme],.theme-dark) :is(.topbar,.side-panel,.note-tags-panel,.editor-fixed-bar,.selection-format-bar,.note-version-preview-bar),
+body:is([data-theme],.theme-dark) #noteViewer .note-viewer-bar {
+  background-color:var(--chrome-bg)!important;
+  color:var(--chrome-ink)!important;
+  border-color:var(--ui-chrome-line)!important;
+}
+body:is([data-theme],.theme-dark) :is(.editor-fixed-bar,.selection-format-bar) button,
+body:is([data-theme],.theme-dark) #noteViewer .note-viewer-bar :is(.viewer-icon,#editorChromeToggle) {
+  color:var(--chrome-ink)!important;
+}
+body:is([data-theme],.theme-dark) :is(.editor-fixed-bar,.selection-format-bar) button svg,
+body:is([data-theme],.theme-dark) #noteViewer .note-viewer-bar :is(.viewer-icon,#editorChromeToggle) svg {
+  stroke:currentColor!important;
+}
+body:is([data-theme],.theme-dark) :is(.editor-fixed-bar,.selection-format-bar) button:not(:disabled):active,
+body:is([data-theme],.theme-dark) #noteViewer .note-viewer-bar .viewer-icon:not(:disabled):active {
+  background:var(--ui-chrome-active)!important;color:var(--chrome-ink)!important;
+}
+body:is([data-theme],.theme-dark) :is(.editor-fixed-bar,.selection-format-bar) button:is(.is-current,.active,[aria-pressed=true]) {
+  background:var(--accent)!important;color:var(--on-accent)!important;
+  box-shadow:inset 0 0 0 1px var(--chrome-ink);
+}
+body:is([data-theme],.theme-dark) #noteViewer .note-viewer-bar .viewer-icon.is-active {
+  background:var(--ui-chrome-active)!important;color:var(--chrome-ink)!important;
+}
+body:is([data-theme],.theme-dark) :is(.side-panel,.note-tags-panel) :is(.panel-label,.bottom-action small,.tree-elbow,.folder-row.nested) {color:var(--ui-chrome-muted)}
+body:is([data-theme],.theme-dark) .side-panel :is(.shortcut,.shortcut-slot) {
+  background:var(--ui-chrome-soft);color:var(--chrome-ink);border-color:var(--ui-chrome-line)
+}
+body:is([data-theme],.theme-dark) .side-panel :is(.shortcut-icon,.folder-symbol,.folder-more,.folder-expand,.folder-add,.panel-close,.bottom-action) {color:var(--chrome-ink)}
+body:is([data-theme],.theme-dark) .side-panel :is(.folder-heading,.folder-row,.panel-bottom) {border-color:var(--ui-chrome-line);color:var(--chrome-ink)}
+body:is([data-theme],.theme-dark) .side-panel :is(.shortcut,.bottom-action,.folder-more,.folder-expand):not(:disabled):active {background:var(--ui-chrome-active)}
+body:is([data-theme],.theme-dark) #selectionBar,
+body:is([data-theme],.theme-dark) .selection-bar {background:var(--paper-light)!important;color:var(--ink)!important;border-color:var(--line)!important}
+body:is([data-theme],.theme-dark) #selectionBar button,
+body:is([data-theme],.theme-dark) .selection-bar button {color:var(--ink)!important}
+body:is([data-theme],.theme-dark) .selection-bar button:not(:disabled):active {background:var(--accent-soft)!important;color:var(--ink)!important}
+body:is([data-theme],.theme-dark) .selection-bar button:disabled,
+body:is([data-theme],.theme-dark) :is(.editor-fixed-bar,.selection-format-bar,.note-viewer-bar) button:disabled {opacity:.45!important}
+/* Superfícies de interface. Nunca selecionar genericamente os campos da nota. */
+body[data-theme] :is(.popover,.dialog,.note-element-card,.selection-format-panel,.title-format-panel,.cal-date-picker,.cal-quick-picker,.cal-repeat-menu,.cal-sort-menu,.cal-month-picker,.backup-progress-card) {
+  background-color:var(--paper-light);color:var(--ink);border-color:var(--line);
+}
+body[data-theme] :is(.dialog,.note-element-card,.cal-date-picker,.cal-quick-picker,.cal-month-picker) {border-radius:var(--ui-control-radius)}
+body[data-theme] :is(.popover,.dialog,.note-element-card,.selection-format-panel,.title-format-panel,.settings-screen,.backup-page,.calendar-app,.grim-gallery,.roulette-editor,.ct-dialog)
+ :is(input:not([type=color]):not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),textarea,select):not([hidden]) {
+  background-color:var(--paper);color:var(--ink);border-color:var(--line);
+}
+body[data-theme] :is(.dialog,.note-element-card,.settings-screen,.backup-page,.calendar-app,.grim-gallery,.roulette-editor,.ct-dialog) :is(input,textarea)::placeholder {color:var(--muted);opacity:1}
+body[data-theme] :is(.dialog,.note-element-card,.settings-screen,.backup-page,.calendar-app,.roulette-editor,.ct-dialog) :is(input[type=checkbox],input[type=radio],input[type=range]) {accent-color:var(--accent)}
+body[data-theme] :is(.popover,.dialog,.note-element-card,.selection-format-panel,.title-format-panel,.settings-screen,.backup-page,.calendar-app,.grim-gallery,.roulette-editor,.ct-dialog,.pro-calculator,.dice-utility)
+ :is(button,input,textarea,select,summary):focus-visible {outline:2px solid var(--ui-ring);outline-offset:2px}
+body[data-theme] :is(.topbar,.side-panel,.note-tags-panel,.editor-fixed-bar,.selection-format-bar,.note-viewer-bar,.note-version-preview-bar) button:focus-visible {outline:2px solid var(--chrome-ink);outline-offset:-2px}
+body[data-theme] :is(.popover,.dialog,.note-element-card,.settings-screen,.backup-page,.calendar-app,.grim-gallery,.roulette-editor,.ct-dialog,.pro-calculator,.dice-utility) button:disabled {opacity:.45;cursor:default}
+body[data-theme] :is(.popover,.dialog,.note-element-card,.ct-dialog) :is(.dialog-title,.note-element-head,.note-element-head strong) {color:var(--ink)}
+body[data-theme] :is(.popover,.dialog,.note-element-card,.ct-dialog) :is(.dialog-copy,.option-panel-title) {color:var(--muted)}
+body[data-theme] :is(.dialog,.note-element-card,.ct-dialog) :is(.quiet-button,[data-element-cancel]) {background:var(--paper-deep);color:var(--ink);border-color:var(--line)}
+body[data-theme] :is(.details-close,.font-category-chevron,.format-font-check) {color:var(--accent-ink)!important}
+body[data-theme] :is(.popover,.dialog,.note-element-card,.settings-screen,.backup-page,.calendar-app,.grim-gallery,.roulette-editor,.ct-dialog) button {touch-action:manipulation}
+body[data-theme] :is(.popover,.note-element-card,.ct-dialog) button:not(:disabled):active {outline:1px solid var(--accent-ink);outline-offset:-1px}
+body[data-theme] #selectionFormatPanel[data-action="photo-slot-sources"] {background:var(--chrome-bg);color:var(--chrome-ink);border-color:var(--ui-chrome-line)}
+body[data-theme] #selectionFormatPanel[data-action="photo-slot-sources"] button {color:var(--chrome-ink)}
+/* Ações com fundo de destaque devem usar a cor de contraste calculada. */
+body:is([data-theme],.theme-dark) :is(.calculator-keys .calc-equals,.cal-month-options button.selected,.cal-year-options button.selected,.cal-agenda-head button,.cal-add-wide,.cal-month-picker-actions button:last-child,.cal-sort-menu>button i,.font-size-choice.selected,.settings-actions button[data-editor-apply],.settings-actions button[data-settings-apply],.settings-actions button[data-appearance-apply],.cal-form button.primary,.grim-gallery-add,.grim-gallery-tag-entry button,.grim-gallery-picker-categories button.active,.grim-gallery-actions .grim-gallery-favorite.is-favorite,.grim-gallery-actions .grim-gallery-save,.grim-gallery-source button,.app-empty-state button) {
+  background-color:var(--accent);color:var(--on-accent);border-color:var(--accent)
+}
+body[data-theme] #illustratedDeleteConfirm button.confirm {background:var(--danger);color:var(--on-danger)}
+body[data-theme] .backup-page .drive-backup-actions .drive-backup-delete:not(.hidden),
+body[data-theme] .grim-gallery-actions .danger:not(.primary-button) {background:var(--paper-deep);color:var(--danger);border-color:var(--line)}
+body[data-theme] :is(.settings-choice,.settings-font-choice,.grim-choice-option,.cal-repeat-menu>button,.cal-sort-menu>button):is(.selected,.is-current) {background:var(--accent-soft);color:var(--ink);border-color:var(--accent-ink)}
+/* Vínculos: os componentes do mapa usam suas variáveis próprias.
+   Os seletores abaixo são exclusivos dos menus e da biblioteca. */
+body[data-theme] .vinculos-utility :is(.vinculos-search-result,.vinculos-trash-row,.vinculos-trash-toolbar,.menu-icon,.relation-choice,.date-picker-trigger,.date-picker-popup,.date-picker-option,.person-choice,.vinculos-trash-toolbar button) {
+  background:var(--paper-light);color:var(--ink);border-color:var(--line)
+}
+body[data-theme] .vinculos-utility :is(.vinculos-search-hint,.vinculos-search-result small) {color:var(--muted)}
+body[data-theme] .vinculos-utility :is(.relation-choice-icon,.person-choice-avatar,.vinculos-trash-cover) {background:var(--accent-soft);color:var(--accent-ink)}
+body[data-theme] .vinculos-utility :is(.relation-choice,.person-choice,.date-picker-option,.vinculos-sort-group .opt):is(.selected,.on) {background:var(--accent-soft);color:var(--ink);border-color:var(--accent-ink)}
+body[data-theme] .vinculos-utility :is(.menu-icon,.tree-edit-button):active {background:var(--accent-soft);color:var(--accent-ink)}
+body[data-theme] .vinculos-utility .vinculos-sort-divider {background:var(--line)}
+body[data-theme] .vinculos-utility .tree-topbar #ttl:not([readonly]) {background:var(--paper-light)!important;color:var(--ink);border-color:var(--line)!important}
+body[data-theme] .vinculos-utility :is(.primary-action:not(.danger-action),.ib.on,.sm.on,.seg button.on,.home-create,.profile-date-split .profile-date-option.selected,.profile-date-done,.profile-date-close) {background:var(--accent);color:var(--on-accent)}
+body[data-theme] .vinculos-utility :is(.danger-action,.confirm-actions .danger-action) {background:var(--danger);color:var(--on-danger);border-color:var(--danger)}
+body[data-theme] .vinculos-utility :is(.menu-icon,.relation-choice,.person-choice,.date-picker-trigger,.date-picker-option,.primary-action,.secondary-action,.vinculos-search-result):focus-visible {outline:2px solid var(--accent-ink);outline-offset:2px}
+/* Cronologia mantém a área de gestos e as cores dos eventos. */
+body[data-theme] .ct-document .tree-topbar {background:var(--accent);color:var(--on-accent)}
+body[data-theme] .ct-document .ct-title[readonly] {color:var(--on-accent)}
+body[data-theme] .ct-dialog .ct-danger {color:var(--danger)}
+@media(prefers-reduced-motion:reduce) {
+  body[data-theme] :is(.popover,.dialog,.note-element-card,.settings-choice,.utility-tile,.side-panel) {animation:none;transition:none}
+}
