@@ -298,7 +298,7 @@ try{
  });
  console.log("PASS: configurações, contraste, idiomas, fontes e atalhos");
 
- // 0.8.0: computed interface colors across all six presets, without recoloring note content.
+ // 0.8.1: computed interface colors across all six presets, without recoloring note content.
  await session(async page=>{
   const audit=await page.evaluate(()=>{
    const host=document.createElement('div');host.style.cssText='position:absolute;left:-10000px;top:0';
@@ -315,6 +315,10 @@ try{
     check('.editor-fixed-bar .is-current','color','--on-accent');
     check('.selection-bar','backgroundColor','--paper-light');
     check('.selection-bar button','color','--ink');
+    check('.selection-bar','color','--ink');
+    const realBar=getComputedStyle(document.querySelector('#selectionBar'));
+    if(rgb(realBar.backgroundColor)!==token('--paper-light'))failures.push([theme,'#selectionBar','backgroundColor',rgb(realBar.backgroundColor),token('--paper-light')]);
+    if(rgb(realBar.color)!==token('--ink'))failures.push([theme,'#selectionBar','color',rgb(realBar.color),token('--ink')]);
     check('.dialog','backgroundColor','--paper-light');
     check('.dialog .primary-button','color','--on-accent');
     check('.calculator-keys .calc-equals','color','--on-accent');
@@ -329,7 +333,7 @@ try{
   });
   assert.deepEqual(audit,[]);
  });
- console.log("PASS: 0.8.0 — interface adaptável nos seis temas");
+ console.log("PASS: 0.8.1 — interface adaptável nos seis temas");
  // Interface: graphite persistence, note title contrast, selection and dedicated backup.
  await session(async page=>{
   await page.evaluate(()=>openSettings());
@@ -571,7 +575,7 @@ try{
    GrimorioClearThumbnails();
    return {legacy:GrimorioMedia.describe(restored).id,dedup:restored===again,boot:diagnostic.bootMs,phase:diagnostic.phases.length,version:diagnostic.version,privateData:report.includes('PRIVATE_AUDIT_NOTE'),thumbs:GrimorioThumbnailStats()};
   });
-  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.8.0');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
+  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.8.1');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
  });
  console.log("PASS: identidade de imagens legadas, diagnóstico técnico e limpeza do cache");
  // Sheet recovery and schema v8 backups retain uncommitted changes and never overwrite competing drafts.

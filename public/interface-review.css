@@ -126,7 +126,7 @@ body #selectionBar button{flex:1 1 0;max-width:100px;min-height:42px;display:fle
 body #selectionBar .selection-symbol svg{width:20px;height:20px}
 body #selectionBar small{font-size:10px;line-height:1.2}
 body #selectionBar button:disabled{opacity:.4!important}
-body.theme-graphite.theme-dark :is(.topbar,.side-panel,.note-viewer-bar,.editor-fixed-bar,.selection-format-bar,.selection-bar){background:var(--chrome-bg)!important;color:var(--chrome-ink)!important;border-color:var(--line)!important}
+body.theme-graphite.theme-dark :is(.topbar,.side-panel,.note-viewer-bar,.editor-fixed-bar,.selection-format-bar){background:var(--chrome-bg)!important;color:var(--chrome-ink)!important;border-color:var(--line)!important}
 body.theme-graphite.theme-dark :is(.settings-group-toggle,.settings-actions button[data-editor-apply],.settings-actions button[data-settings-apply],.settings-actions button[data-appearance-apply]){color:var(--on-accent)!important}
 body .backup-page{max-height:none;overflow:visible;align-content:start;padding:clamp(14px,4vw,26px);width:min(100%,720px);margin:0 auto;display:grid;gap:14px;color:var(--ink);background:var(--paper)}
 body .backup-page.hidden{display:none!important}
