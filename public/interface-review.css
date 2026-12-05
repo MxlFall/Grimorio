@@ -250,9 +250,6 @@ body .backup-page .backup-subcontent{display:grid;gap:8px;padding:10px}
 body .backup-page #driveAutoSettings:not(.hidden){display:block;padding:0;border:1px solid var(--line);background:var(--paper)}
 body .backup-page #driveAutoSettings:not([open])>.backup-subcontent,body .backup-page .backup-subsection:not([open])>.backup-subcontent,body .backup-page .backup-accordion:not([open])>.backup-accordion-content{display:none}
 body .backup-page #driveAutoStatus:empty{display:none}
-body .backup-page #driveAutoTime[hidden]{display:none!important}
-body .backup-page .backup-time-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) minmax(65px,1fr);gap:6px;align-items:center}
-body .backup-page .backup-time-row input{min-width:0;width:100%;min-height:38px;text-align:center;border:1px solid var(--line);border-radius:7px;background:var(--paper-light);color:var(--ink);font:600 14px system-ui}
 body .backup-page .drive-backup-list{max-height:320px;gap:7px;overflow:auto}
 body .backup-page .drive-backup-item{grid-template-columns:minmax(0,1fr);gap:5px}
 body .backup-page .drive-backup-actions{justify-content:flex-end}
@@ -290,3 +287,16 @@ body #diagnosticsSettings{display:grid;gap:9px;color:var(--ink);font-size:13px}b
 body[data-theme] #noteViewer #viewerNoteBody.note-body-editable:empty:before{color:var(--muted);opacity:1}
 body[data-theme] #noteViewer #viewerNoteBody .cbx{border-color:currentColor;color:var(--ink)}
 body[data-theme] #noteViewer #viewerNoteBody.note-body-editable{caret-color:var(--ink)!important}
+
+/* 0.9.1 — seletor de horário discreto, sem teclado; tokens do tema ativo. */
+body .backup-page .backup-accordion-content .backup-time-open:not(.hidden){display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;background:var(--paper-light);color:var(--ink);border:1px solid var(--line);border-radius:7px}
+body .backup-page #driveAutoTimeLabel{font:700 17px system-ui;font-variant-numeric:tabular-nums}
+body .backup-page .backup-time-picker{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper-light);color:var(--ink);display:grid;gap:8px}
+body .backup-page .backup-time-picker.hidden{display:none!important}
+body .backup-page .backup-time-columns{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;text-align:center}
+body .backup-page .backup-time-columns>div{min-width:0}
+body .backup-page .backup-time-options{height:168px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;position:relative;display:block;border:1px solid var(--line);border-radius:7px;background:var(--paper)}
+body .backup-page .backup-accordion-content .backup-time-options button:not(.hidden){display:block;width:100%;height:40px;min-height:40px;border:0;border-radius:0;background:transparent;color:var(--ink);font:600 16px system-ui;font-variant-numeric:tabular-nums}
+body .backup-page .backup-accordion-content .backup-time-options button[aria-pressed="true"]:not(.hidden){background:var(--accent-soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+body .backup-page .backup-time-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:6px}
+body .backup-page #driveAutoTimeSave{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}

@@ -485,6 +485,28 @@ try{
   assert.equal(result.select,true);assert.equal(result.blocked,true);assert.equal(result.original,true);assert.ok(result.width<=1280);assert.equal(result.crop.length,6);assert.ok(result.bytes>0);assert.equal(result.day,3);assert.equal(result.next,6);
  });
  console.log("PASS: seleção somente leitura, importação original/econômica, recorte, armazenamento e horário");
+ // Real time picker: no input, complete valid choices, cancel, persistence and strict boundary validation.
+ await session(async page=>{
+  await page.evaluate(()=>{setUtility('Backup');const p=document.querySelector('#driveAutoSettings');p.classList.remove('hidden');for(let x=p;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true});
+  const open=page.locator('#driveAutoTimeOpen'),panel=page.locator('#driveAutoTimePicker');
+  await open.click();assert.equal(await panel.locator('input').count(),0);
+  assert.equal(await panel.locator('#driveAutoHour button').count(),24);assert.equal(await panel.locator('#driveAutoMinute button').count(),60);
+  await panel.locator('#driveAutoHour button[data-time-value="23"]').click();await panel.locator('#driveAutoMinute button[data-time-value="59"]').click();
+  await panel.locator('#driveAutoTimeCancel').click();assert.equal(await page.locator('#driveAutoTimeLabel').textContent(),'03:00');
+  await open.click();await panel.locator('#driveAutoHour button[data-time-value="23"]').click();await panel.locator('#driveAutoMinute button[data-time-value="59"]').click();await panel.locator('#driveAutoTimeSave').click();
+  assert.equal(await page.locator('#driveAutoTimeLabel').textContent(),'23:59');assert.equal(await panel.isVisible(),false);
+  const audit=await page.evaluate(async()=>{
+   const api=GrimorioDriveSchedule;
+   const saved=JSON.parse(localStorage.getItem('grimorio-drive-auto-v1')).hour;
+   const invalid=['24:00','00:60','5566:00','-1:00','1:30'].every(t=>!api.validTime(t));
+   let rejected=false;try{api.slotAfter(Date.now(),'24:00')}catch(_){rejected=true}
+   const blob=await api.boundedBackupBlob(new Response('abc'),3);let overflow=false;try{await api.boundedBackupBlob(new Response('abcd'),3)}catch(_){overflow=true}
+   return {saved,invalid,rejected,blob:await blob.text(),overflow}
+  });
+  assert.deepEqual(audit,{saved:'23:59',invalid:true,rejected:true,blob:'abc',overflow:true});
+  await boot(page);assert.equal(await page.locator('#driveAutoTimeLabel').textContent(),'23:59');
+ });
+ console.log("PASS: seletor sem teclado, cancelamento, persistência, limites de horário e tamanho do Drive");
  // Standard PDF layout sends actual text, shapes and images through the native transport.
  await session(async page=>{
   const result=await page.evaluate(async()=>{
@@ -622,7 +644,7 @@ try{
    GrimorioClearThumbnails();
    return {legacy:GrimorioMedia.describe(restored).id,dedup:restored===again,boot:diagnostic.bootMs,phase:diagnostic.phases.length,version:diagnostic.version,privateData:report.includes('PRIVATE_AUDIT_NOTE'),thumbs:GrimorioThumbnailStats()};
   });
-  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.9.0');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
+  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.9.1');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
  });
  console.log("PASS: identidade de imagens legadas, diagnóstico técnico e limpeza do cache");
  // Sheet recovery and schema v8 backups retain uncommitted changes and never overwrite competing drafts.
