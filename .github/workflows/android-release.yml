@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       release_confirmed:
-        description: "Gerar APK beta assinado para testes no aparelho (sem dados reais)?"
+        description: "Gerar APK assinado no repositório privado?"
         required: true
         type: boolean
         default: false
@@ -101,9 +101,15 @@ jobs:
           test -x "$tools/aapt"
           "$tools/aapt" dump badging "$output" > "$RUNNER_TEMP/grimorio-badging.txt"
           grep -F "package: name='com.mxlfall.grimorio' versionCode='$((580 + GITHUB_RUN_NUMBER))'" "$RUNNER_TEMP/grimorio-badging.txt" >/dev/null
+          grep -F "versionName='$version'" "$RUNNER_TEMP/grimorio-badging.txt" >/dev/null
           head -n 1 "$RUNNER_TEMP/grimorio-badging.txt" > release/identidade.txt
           (cd release && sha256sum ./*.apk > SHA256SUMS.txt)
-      - name: Disponibilizar APK assinado no repositório privado
+      - name: Identificar versão para distribuição
+        id: version
+        shell: bash
+        run: echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+      - name: Disponibilizar APK de teste no repositório privado
+        if: steps.version.outputs.version != '1.0.0'
         id: artifact
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -113,22 +119,30 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Disponibilizar cópia privada em Releases se o artefato falhar
-        if: steps.artifact.outcome == 'failure'
+      - name: Distribuir versão estável ou cópia alternativa em Releases privados
+        if: steps.version.outputs.version == '1.0.0' || steps.artifact.outcome == 'failure'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Never use the fallback on a public repository.
+          # Distribution remains restricted to the private repository.
           [[ "$(gh repo view "$GITHUB_REPOSITORY" --json isPrivate --jq .isPrivate)" == true ]] || { echo "Distribuição alternativa restrita a repositórios privados."; exit 1; }
           version="$(node -p 'require("./package.json").version')"
           code=$((580 + GITHUB_RUN_NUMBER))
           tag="v${version}-build-${code}-a${GITHUB_RUN_ATTEMPT}"
           (cd release && sha256sum -c SHA256SUMS.txt)
-          gh release create "$tag" release/*.apk release/certificado.txt release/identidade.txt release/SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --latest=false \
-            --title "Grimório ${version} (build ${code})" \
-            --notes "APK privado assinado e validado automaticamente. Candidato a testes no Android; não é uma certificação de estabilidade."
-          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
+          if [[ "$version" == "1.0.0" ]]; then
+            gh release create "$tag" release/*.apk release/certificado.txt release/identidade.txt release/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --latest=false \
+              --title "Grimório 1.0.0 — versão estável (build ${code})" \
+              --notes "Primeira versão estável do Grimório. Código funcional preservado do candidato 1.0.0-rc.1, após aceite do usuário. APK assinado, certificado conferido e testes automatizados aprovados. Faça backup antes de instalar por cima da versão anterior. Distribuição privada."
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest=true
+          else
+            gh release create "$tag" release/*.apk release/certificado.txt release/identidade.txt release/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --latest=false \
+              --title "Grimório ${version} (build ${code})" \
+              --notes "APK privado assinado e validado automaticamente. Candidato a testes no Android."
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
+          fi
           echo "APK privado: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
