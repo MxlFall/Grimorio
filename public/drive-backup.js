@@ -8,9 +8,12 @@ const ACCOUNT_KEY='grimorio-drive-account-v1',AUTO_KEY='grimorio-drive-auto-v1',
 function stored(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch(_){return fallback}}
 let account=stored(ACCOUNT_KEY,null);
 if(!account||typeof account.email!=='string'||!account.email||typeof account.id!=='string'||!account.id)account=null;
+const validTime=value=>typeof value==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 let auto=stored(AUTO_KEY,{});
 if(!auto||typeof auto!=='object'||Array.isArray(auto))auto={};
-auto={days:[0,1,3,7].includes(auto.days)?auto.days:0,last:Number.isFinite(auto.last)&&auto.last>0?auto.last:0,accountId:typeof auto.accountId==='string'?auto.accountId:'',message:typeof auto.message==='string'?auto.message:'',hour:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(auto.hour)?auto.hour:'03:00',wifi:auto.wifi===true,retry:auto.retry!==false,due:Number.isFinite(auto.due)&&auto.due>0?auto.due:0,scheduleAccount:typeof auto.scheduleAccount==='string'?auto.scheduleAccount:''};
+const invalidStoredHour=auto.hour!==undefined&&!validTime(auto.hour);
+auto={days:[0,1,3,7].includes(auto.days)?auto.days:0,last:Number.isFinite(auto.last)&&auto.last>0?auto.last:0,accountId:typeof auto.accountId==='string'?auto.accountId:'',message:typeof auto.message==='string'?auto.message:'',hour:validTime(auto.hour)?auto.hour:'03:00',wifi:auto.wifi===true,retry:auto.retry!==false,due:Number.isFinite(auto.due)&&auto.due>0?auto.due:0,scheduleAccount:typeof auto.scheduleAccount==='string'?auto.scheduleAccount:''};
+if(invalidStoredHour){auto.due=0;auto.scheduleAccount='';auto.message='Horário inválido recuperado para 03:00.';try{localStorage.setItem(AUTO_KEY,JSON.stringify(auto))}catch(_){}}
 let accessToken=null,tokenExpiresAt=0,tokenClient=null,folderId=null,busy=false,androidConnected=!!account,nextAttempt=0,checking=false;
 const isAndroid=()=>window.GrimorioAndroidFiles?.isAndroid()===true;
 const $=id=>document.getElementById(id);
@@ -25,7 +28,7 @@ function renderConnection(){
  const label=$('driveAccountLabel');if(label)label.textContent=account?'Conta conectada: '+account.email:'Nenhuma conta conectada.';const summary=$('driveSummaryAccount');if(summary)summary.textContent=account?account.email:'Conta não conectada';
  renderAuto();
 }
-const validTime=value=>typeof value==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+
 function slotAfter(now,hour,days=1,anchor=0){
  if(!validTime(hour)||![1,3,7].includes(days))throw Error('Programação de backup inválida.');
  const [hh,mm]=hour.split(':').map(Number),candidate=new Date(anchor||now);candidate.setHours(hh,mm,0,0);
@@ -109,7 +112,8 @@ function setupTimePicker(){
   for(const b of list.children)b.setAttribute('aria-pressed',String(Number(b.dataset.timeValue)===draft[i]));
   if(center){const b=list.children[draft[i]];if(b)list.scrollTop=b.offsetTop-(list.clientHeight-b.offsetHeight)/2}
  });
- const close=()=>{panel.classList.add('hidden');open.setAttribute('aria-expanded','false')};
+ const close=()=>{if(panel.classList.contains('hidden'))return false;panel.classList.add('hidden');open.setAttribute('aria-expanded','false');return true};
+ window.GrimorioDriveSchedule.cancelTimePicker=close;
  lists.forEach((list,i)=>{
   for(let n=0;n<(i===0?24:60);n++){const b=document.createElement('button');b.type='button';b.textContent=pad(n);b.dataset.timeValue=String(n);b.setAttribute('aria-pressed','false');list.append(b)}
   list.addEventListener('click',e=>{const b=e.target.closest('[data-time-value]');if(!b||busy||b.disabled)return;const n=Number(b.dataset.timeValue);if(!Number.isInteger(n)||n<0||n>=(i===0?24:60))return;draft[i]=n;paint()});
@@ -117,6 +121,7 @@ function setupTimePicker(){
  open.addEventListener('click',()=>{if(busy)return;if(!panel.classList.contains('hidden')){close();return}draft=auto.hour.split(':').map(Number);panel.classList.remove('hidden');open.setAttribute('aria-expanded','true');paint(true)});
  $('driveAutoTimeCancel')?.addEventListener('click',close);
  $('driveAutoSettings')?.addEventListener('toggle',e=>{if(!e.target.open)close()});
+ $('driveBackupAccordion')?.addEventListener('toggle',e=>{if(!e.target.open)close()});
  $('driveAutoTimeSave')?.addEventListener('click',()=>{if(busy||panel.classList.contains('hidden'))return;const value=draft.map(pad).join(':');if(!validTime(value)){status('Escolha um horário válido.',true);return}
   if(value!==auto.hour){auto.hour=value;auto.due=auto.days?slotAfter(Date.now(),value):0;auto.message='';nextAttempt=0;saveAuto()}
   close();status('Horário automático salvo.')

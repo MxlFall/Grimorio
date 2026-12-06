@@ -71,12 +71,13 @@ const driveSource=readFileSync("public/drive-backup.js","utf8");
 function driveFixture({days=1,last=0,accountId="a",wrongAccount=false,failUpload=false,due=0,scheduleAccount="",hour="03:00",wifi=false,retry=true,wifiAvailable=true}={}){
  const account={email:"test@example.invalid",id:"a"},storage=new Map([["grimorio-drive-account-v1",JSON.stringify(account)],["grimorio-drive-auto-v1",JSON.stringify({days,last,accountId,due,scheduleAccount,hour,wifi,retry})]]);
  const calls=[],requests=[],timers=[],listeners={};const elements=new Map();
- function el(id){if(!elements.has(id))elements.set(id,{value:"",textContent:"",closest(){return null},classList:{add(){},remove(){},toggle(){}},addEventListener(type,fn){listeners[id+":"+type]=fn},replaceChildren(){},setAttribute(){},removeAttribute(){}});return elements.get(id)}
- const document={hidden:false,body:{classList:{contains(){return false}}},getElementById:el,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(type,fn){listeners[type]=fn}};
+ function element(id=""){const classes=new Set(id==="driveAutoTimePicker"?["hidden"]:[]),attrs=new Map();return {value:"",textContent:"",children:[],dataset:{},disabled:false,closest(){return null},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)},contains(x){return classes.has(x)},toggle(x,force){if(force===undefined)force=!classes.has(x);if(force)classes.add(x);else classes.delete(x);return force}},addEventListener(type,fn){listeners[id+":"+type]=fn},append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children},setAttribute(k,v){attrs.set(k,String(v))},getAttribute(k){return attrs.get(k)??null},removeAttribute(k){attrs.delete(k)}}}
+ function el(id){if(!elements.has(id))elements.set(id,element(id));return elements.get(id)}
+ const document={hidden:false,body:{classList:{contains(){return false}}},getElementById:el,createElement:()=>element(),querySelector:()=>null,querySelectorAll:()=>[],addEventListener(type,fn){listeners[type]=fn}};
  const window={GrimorioAndroidFiles:{isAndroid:()=>true},Capacitor:{Plugins:{GrimorioDrive:{async networkStatus(){return {wifi:wifiAvailable}},async authorize(options){calls.push(options);return {accessToken:"fake"}}}}},addEventListener(type,fn){listeners[type]=fn}};
  const fetch=async(url,opts={})=>{requests.push({url,opts});if(url.includes("/about?"))return {ok:true,json:async()=>({user:{emailAddress:account.email,permissionId:wrongAccount?"b":"a"}})};if(url.includes("/upload/"))return {ok:!failUpload,status:503,json:async()=>failUpload?{error:{message:"Offline"}}:{id:"copy"}};return {ok:true,json:async()=>({files:[{id:"folder"}]})}};
  vm.runInNewContext(driveSource,{window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},navigator:{onLine:true},setTimeout:fn=>timers.push(fn),setInterval:()=>{},fetch,Blob,Date,crypto:globalThis.crypto,console:{error(){},warn(){}},buildLocalBackup:async()=>({data:{missingMediaIds:[]},media:[]})});
- return {storage,calls,requests,run:()=>timers[0](),account,el,listeners};
+ return {storage,calls,requests,run:()=>timers[0](),account,el,listeners,schedule:window.GrimorioDriveSchedule};
 }
 test("backup automático usa a conta lembrada sem abrir seletor",async()=>{
  const f=driveFixture();await f.run();assert.equal(f.calls.length,1);assert.equal(f.calls[0].interactive,false);assert.equal(f.calls[0].accountName,f.account.email);assert.ok(f.requests.some(x=>x.url.includes("/upload/")));assert.ok(JSON.parse(f.storage.get("grimorio-drive-auto-v1")).last>0);await f.run();assert.equal(f.requests.filter(x=>x.url.includes("/upload/")).length,1);
@@ -101,3 +102,15 @@ test("programação existente respeita horário, Wi-Fi e falhas",async()=>{
  const failed=driveFixture({due:now-3600000,scheduleAccount:"a",failUpload:true,retry:false});await failed.run();const state=JSON.parse(failed.storage.get("grimorio-drive-auto-v1"));assert.equal(state.last,0);assert.ok(state.due>now);
 });
 test("lista local, leitura por identidade e exclusão específica",async()=>{const f=fixture();const [file]=await f.api.listBackups();assert.equal(file.name,"teste.json");const data=await f.api.readBackup(file.id);assert.deepEqual(Buffer.from(await data.arrayBuffer()),f.incoming);await f.api.deleteBackup(file);const call=f.calls.find(x=>Array.isArray(x)&&x[0]==="delete");assert.equal(call[1].id,"test");assert.equal(call[1].modified,"123");assert.equal(call[1].size,String(f.incoming.length))});
+
+test("seletor discreto mantém horário confirmado e recupera configuração inválida",()=>{
+ const f=driveFixture({days:0,hour:"5566:88",due:Date.now()+100000,scheduleAccount:"a"}),state=()=>JSON.parse(f.storage.get("grimorio-drive-auto-v1"));
+ assert.equal(state().hour,"03:00");assert.equal(state().due,0);
+ assert.equal(f.el("driveAutoHour").children.length,24);assert.equal(f.el("driveAutoMinute").children.length,60);
+ f.listeners["driveAutoTimeOpen:click"]();
+ const choose=(id,n)=>f.listeners[id+":click"]({target:{closest:()=>f.el(id).children[n]}});
+ choose("driveAutoHour",23);choose("driveAutoMinute",59);
+ assert.equal(f.schedule.cancelTimePicker(),true);assert.equal(state().hour,"03:00");
+ f.listeners["driveAutoTimeOpen:click"]();choose("driveAutoHour",23);choose("driveAutoMinute",59);f.listeners["driveAutoTimeSave:click"]();
+ assert.equal(state().hour,"23:59");assert.equal(f.schedule.cancelTimePicker(),false);
+});

@@ -669,7 +669,7 @@ try{
    GrimorioClearThumbnails();
    return {legacy:GrimorioMedia.describe(restored).id,dedup:restored===again,boot:diagnostic.bootMs,phase:diagnostic.phases.length,version:diagnostic.version,privateData:report.includes('PRIVATE_AUDIT_NOTE'),thumbs:GrimorioThumbnailStats()};
   });
-  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.9.2');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
+  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.9.3');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
  });
  console.log("PASS: identidade de imagens legadas, diagnóstico técnico e limpeza do cache");
  // Sheet recovery and schema v8 backups retain uncommitted changes and never overwrite competing drafts.
@@ -739,6 +739,16 @@ try{
   await page.evaluate(()=>auditBack());
   assert.equal(await page.locator('#scrim').isVisible(),false);
   assert.equal(await page.locator('#backupSections').isVisible(),true);
+  await page.evaluate(()=>{const p=document.querySelector('#driveAutoSettings');p.classList.remove('hidden');for(let x=p;x;x=x.parentElement)if(x.tagName==='DETAILS')x.open=true});
+  await page.locator('#driveAutoTimeOpen').click();
+  await page.locator('#driveAutoHour button[data-time-value="23"]').click();
+  await page.waitForTimeout(220);await page.evaluate(()=>auditBack());
+  assert.equal(await page.locator('#driveAutoTimePicker').isVisible(),false);
+  assert.equal(await page.locator('#driveAutoTimeLabel').textContent(),'03:00');
+  assert.equal(await page.locator('#backupSections').isVisible(),true);
+  await page.locator('#driveAutoTimeOpen').click();
+  await page.evaluate(()=>setUtility('Pergaminhos'));
+  assert.equal(await page.locator('#driveAutoTimePicker').isVisible(),false);
   for(const area of ['Lixeira','Arquivados']){
    await page.evaluate(area=>setUtility(area),area);
    await page.locator('#selectionBar [data-trash-action="select"]').click();
