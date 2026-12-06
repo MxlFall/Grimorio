@@ -25,6 +25,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
+    permissions:
+      contents: write
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.release_confirmed)
     environment: android-release
     runs-on: ubuntu-24.04
@@ -81,7 +83,9 @@ jobs:
           test -f "$apk"
           mkdir -p release
           "$tools/zipalign" -P 16 -f 4 "$apk" "$RUNNER_TEMP/grimorio-aligned.apk"
-          output="release/Grimorio-beta-$((580 + GITHUB_RUN_NUMBER)).apk"
+          version="$(node -p 'require("./package.json").version')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          output="release/Grimorio-${version}-$((580 + GITHUB_RUN_NUMBER)).apk"
           "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias grimorio --ks-pass env:GRIMORIO_KEYSTORE_PASSWORD --key-pass env:GRIMORIO_KEYSTORE_PASSWORD --out "$output" "$RUNNER_TEMP/grimorio-aligned.apk"
           "$tools/apksigner" verify --verbose --print-certs "$output" > release/certificado.txt
           "$tools/zipalign" -c -P 16 4 "$output"
@@ -100,9 +104,31 @@ jobs:
           head -n 1 "$RUNNER_TEMP/grimorio-badging.txt" > release/identidade.txt
           (cd release && sha256sum ./*.apk > SHA256SUMS.txt)
       - name: Disponibilizar APK assinado no repositório privado
+        id: artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: grimorio-apk-assinado
           path: release/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Disponibilizar cópia privada em Releases se o artefato falhar
+        if: steps.artifact.outcome == 'failure'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Never use the fallback on a public repository.
+          [[ "$(gh repo view "$GITHUB_REPOSITORY" --json isPrivate --jq .isPrivate)" == true ]] || { echo "Distribuição alternativa restrita a repositórios privados."; exit 1; }
+          version="$(node -p 'require("./package.json").version')"
+          code=$((580 + GITHUB_RUN_NUMBER))
+          tag="v${version}-build-${code}-a${GITHUB_RUN_ATTEMPT}"
+          (cd release && sha256sum -c SHA256SUMS.txt)
+          gh release create "$tag" release/*.apk release/certificado.txt release/identidade.txt release/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --latest=false \
+            --title "Grimório ${version} (build ${code})" \
+            --notes "APK privado assinado e validado automaticamente. Candidato a testes no Android; não é uma certificação de estabilidade."
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
+          echo "APK privado: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
