@@ -431,6 +431,31 @@ try{
   assert.equal(await page.evaluate(()=>GrimorioCanAutoBackup()),false);
  });
  console.log("PASS: carregamento em lotes, imagens originais, recortes e proteção durante edição");
+ // Repeated list operations preserve covers, search semantics and original backup data.
+ await session(async page=>{
+  const result=await page.evaluate(async()=>{
+   const m=GrimorioMedia,canvas=document.createElement('canvas');canvas.width=8;canvas.height=8;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='red';ctx.fillRect(0,0,8,8);
+   const first=await m.register(canvas.toDataURL(),'Referenced');
+   ctx.fillStyle='blue';ctx.fillRect(0,0,8,8);
+   const second=await m.register(canvas.toDataURL(),'Unreferenced');
+   const note={title:'Árvore',content:'Texto de teste',tags:['Fantasia'],contentHtml:'<img src="'+first+'">',photos:[second]};
+   const initial=noteCoverSource(note),same=noteCoverSource(note);
+   note.contentHtml='<p>Sem imagem</p>';const fallback=noteCoverSource(note);
+   note.photos=[first];const updated=noteCoverSource(note);
+   const search=[matchesNoteSearch(note,'arvore','title'),matchesNoteSearch(note,'teste','content'),matchesNoteSearch(note,'#fantasia','title'),matchesNoteSearch(note,'teste','title')];
+   const assets=await m.exportAssets(m.pack({photo:first}),true),metadata=await m.inspectAssets();
+   return {covers:[initial===first,same===first,fallback===second,updated===first],search,exported:assets.length,original:assets[0]?.src===first,metadata:metadata.length,stats:GrimorioThumbnailStats()};
+  });
+  assert.deepEqual(result.covers,[true,true,true,true]);assert.deepEqual(result.search,[true,true,true,false]);
+  assert.equal(result.exported,1);assert.equal(result.original,true);assert.equal(result.metadata,2);assert.equal(result.stats.pending,0);assert.equal(result.stats.decoding,0);
+  // Sustained changes must not indefinitely postpone a recoverable draft.
+  await page.evaluate(()=>{createNewNote();document.querySelector('#noteEditTitle').value='Digitação contínua';writeEditorContent('<p>Texto protegido</p>');scheduleNoteDraft()});
+  for(let i=0;i<12;i++){await page.waitForTimeout(450);await page.evaluate(()=>scheduleNoteDraft())}
+  const recovered=await page.evaluate(()=>readNoteDrafts().some(r=>r.note.title==='Digitação contínua'));
+  assert.equal(recovered,true);
+ });
+ console.log("PASS: capas, busca, exportação seletiva, fila de miniaturas e rascunho durante digitação contínua");
  // Roulette: exhaustive probability intervals and persistence through backup.
  await session(async page=>{
   const counts=await page.evaluate(()=>{const api=GrimorioRoulette.test,blocks=[{weight:1234},{weight:1},{weight:8765}],counts=[0,0,0];for(let i=0;i<10000;i++)counts[api.select(blocks,i).index]++;return {counts,units:[api.units('12,34'),api.units('0.01'),api.units('1.001')]};});
@@ -644,7 +669,7 @@ try{
    GrimorioClearThumbnails();
    return {legacy:GrimorioMedia.describe(restored).id,dedup:restored===again,boot:diagnostic.bootMs,phase:diagnostic.phases.length,version:diagnostic.version,privateData:report.includes('PRIVATE_AUDIT_NOTE'),thumbs:GrimorioThumbnailStats()};
   });
-  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.9.1');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
+  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'0.9.2');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
  });
  console.log("PASS: identidade de imagens legadas, diagnóstico técnico e limpeza do cache");
  // Sheet recovery and schema v8 backups retain uncommitted changes and never overwrite competing drafts.

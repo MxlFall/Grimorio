@@ -133,7 +133,9 @@ function referenceLocations(id){
  return out
 }
 function isReferenced(id){return storedRefs().has(String(id))}
-async function exportAssets(data,onlyReferenced=false,unavailable=null){const refs=idsIn(data),rows=await transaction('readonly',s=>s.getAll()),out=[];for(const row of rows||[]){if(onlyReferenced&&!refs.has(String(row.id)))continue;if(row.deletedAt&&!refs.has(String(row.id)))continue;if(row.assetOnly&&!refs.has(String(row.id)))continue;if(!row.blob)continue;const {blob,deletedAt,...meta}=row;out.push({...meta,assetOnly:!!row.assetOnly||!!deletedAt,src:await dataUrl(blob)})}const included=new Set(out.map(x=>String(x.id)));for(const id of refs)if(!included.has(id)){if(Array.isArray(unavailable))unavailable.push(id);else throw Error('Imagem referenciada ausente no backup: '+id)}return out}
+async function exportAssets(data,onlyReferenced=false,unavailable=null){const refs=idsIn(data),rows=[],out=[];
+ await transaction('readonly',s=>{const req=s.openCursor();req.onsuccess=()=>{const cursor=req.result;if(!cursor)return;const row=cursor.value,linked=refs.has(String(row.id));if(row.blob&&(linked||!onlyReferenced&&!row.deletedAt&&!row.assetOnly))rows.push(row);cursor.continue()}});
+ for(let i=0;i<rows.length;i++){const row=rows[i];rows[i]=null;const {blob,deletedAt,...meta}=row;out.push({...meta,assetOnly:!!row.assetOnly||!!deletedAt,src:await dataUrl(blob)});if((i+1)%8===0)await new Promise(resolve=>setTimeout(resolve,0))}const included=new Set(out.map(x=>String(x.id)));for(const id of refs)if(!included.has(id)){if(Array.isArray(unavailable))unavailable.push(id);else throw Error('Imagem referenciada ausente no backup: '+id)}return out}
 async function importAssets(records,data,commit=null,assetsOnly=false,allowedMissing=[]){
  if(!Array.isArray(records))throw Error('Lista de imagens inválida.');
  const incoming=new Map();for(const row of records){if(!row||typeof row.id!=='string'||!row.id||typeof row.src!=='string'||incoming.has(row.id))throw Error('Registro de imagem inválido ou duplicado.');const blob=toBlob(row.src);if(/^img-[0-9a-f]{64}$/.test(row.id)){const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('');if(row.id!=='img-'+hash)throw Error('O arquivo da imagem não corresponde ao seu identificador: '+row.id)}incoming.set(row.id,{...row,blob})}
@@ -153,7 +155,11 @@ async function importAssets(records,data,commit=null,assetsOnly=false,allowedMis
  try{for(const id of absent)missingOriginals.add(id);for(const [row,src] of pending.values())remember(row,src);const prepared=commit?await commit(remapped,'prepare'):null;if(updates.size){await transaction('readwrite',s=>{for(const row of updates.values())s.put(row)});applied=true}if(commit)await commit(remapped,'commit',prepared);return remapped}
  catch(error){if(error.recoveryIncomplete)throw error;if(applied){try{await transaction('readwrite',s=>{for(const id of updates.keys()){const old=byId.get(id);if(old)s.put(old);else s.delete(id)}})}catch(e){console.error('Falha ao reverter imagens',e);throw Error('Falha ao reverter imagens. Preserve os backups e não limpe o armazenamento.')}}for(const [target,prior] of [[originals,oldOriginals],[sources,oldSources],[views,oldViews],[viewTokens,oldTokens],[missingViews,oldMissingViews]]){target.clear();for(const [k,v] of prior)target.set(k,v)}missingOriginals.clear();for(const id of oldMissing)missingOriginals.add(id);throw error}
 }
-async function inspectAssets(){const rows=await transaction('readonly',s=>s.getAll());return rows.map(r=>({id:String(r.id),deletedAt:r.deletedAt||0,assetOnly:!!r.assetOnly}))}
+async function inspectAssets(){
+ const rows=[];
+ await transaction('readonly',s=>{const req=s.openCursor();req.onsuccess=()=>{const cursor=req.result;if(!cursor)return;const r=cursor.value;rows.push({id:String(r.id),deletedAt:r.deletedAt||0,assetOnly:!!r.assetOnly});cursor.continue()}});
+ return rows
+}
 async function restoreLibrary(id){const row=await transaction('readonly',s=>s.get(id));if(!row?.blob)throw Error('O original não está disponível.');const next={...row,assetOnly:false,modifiedAt:Date.now()};delete next.deletedAt;await transaction('readwrite',s=>s.put(next));remember(next,await dataUrl(next.blob));return true}
 async function recoverMissingFiles(files){
  const missing=new Set(missingReport().map(r=>r.id));let recovered=0;const errors=[];
