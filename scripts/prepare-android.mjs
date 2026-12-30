@@ -23,6 +23,10 @@ if(!manifest.includes("android.permission.ACCESS_NETWORK_STATE")){
   manifest=manifest.replace("</manifest>",'    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n</manifest>');
   writeFileSync(manifestFile,manifest);
 }
+for(const [permission,limit] of [['READ_MEDIA_IMAGES',''],['READ_EXTERNAL_STORAGE',' android:maxSdkVersion="32"']]){
+ if(!manifest.includes('android.permission.'+permission+'"'))manifest=manifest.replace('</manifest>','    <uses-permission android:name="android.permission.'+permission+'"'+limit+' />\n</manifest>');
+}
+writeFileSync(manifestFile,manifest);
 for(const [density,size] of [["mdpi",192],["hdpi",192],["xhdpi",192],["xxhdpi",512],["xxxhdpi",512]]){
   const dest="android/app/src/main/res/mipmap-"+density;mkdirSync(dest,{recursive:true});
   for(const name of ["ic_launcher.png","ic_launcher_round.png"])cpSync("public/grimorio-icon-"+size+".png",dest+"/"+name);
@@ -79,5 +83,5 @@ styles=styles.replace(launchTheme,theme=>{
 writeFileSync(stylesFile,styles);
 const nativeDir="android/app/src/main/java/com/mxlfall/grimorio";
 mkdirSync(nativeDir,{recursive:true});
-for(const name of ["MainActivity.java","GrimorioFilesPlugin.java","GrimorioDrivePlugin.java"])cpSync("native/android/"+name,nativeDir+"/"+name);
+for(const name of ["MainActivity.java","GrimorioPickerPlugin.java","GrimorioFilesPlugin.java","GrimorioDrivePlugin.java"])cpSync("native/android/"+name,nativeDir+"/"+name);
 console.log("Android preparado: "+version+" ("+code+"). Ainda não assinado.");

@@ -1,0 +1,38 @@
+.native-start.grim-booting #grimBootNotice{display:none}
+#viewerNoteBody .illustrated-grid > .illustrated-group:is([data-layout=wide],[data-layout=left],[data-layout=right]){grid-column:span 2}
+#viewerNoteBody .illustrated-grid > .illustrated-group[data-layout=left]{flex-direction:row}
+#viewerNoteBody .illustrated-grid > .illustrated-group[data-layout=right]{flex-direction:row-reverse}
+#viewerNoteBody .illustrated-grid > .illustrated-group:is([data-layout=left],[data-layout=right]) > :is(img,button){max-width:46%;flex-shrink:1}
+#viewerNoteBody .illustrated-grid > .illustrated-group[data-layout=blank]{visibility:hidden}
+#viewerNoteBody[contenteditable=true] .illustrated-grid > .illustrated-group[data-layout=blank]{visibility:visible;cursor:pointer;justify-content:center}
+#viewerNoteBody .illustrated-grid > [data-layout=blank] > *{display:none}
+#viewerNoteBody[contenteditable=true] .illustrated-grid > [data-layout=blank]::before{content:"Vazio";border:1px dashed var(--line);padding:12px 4px;opacity:.7;font:13px system-ui}
+.grid-dispositions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid-dispositions button,.grim-panel button{color:inherit;background:transparent;border:1px solid var(--line,#b6ab98);border-radius:7px;padding:9px;font:inherit;min-height:42px}
+.grid-dispositions button span{display:block;padding:5px;margin:auto auto 5px;border:1px dashed currentColor;min-height:32px;max-width:112px}
+.grid-dispositions button:is([data-layout=single],[data-layout=blank]) span{width:45%}
+.grid-dispositions button[aria-pressed=true],.grim-panel button[aria-pressed=true]{background:var(--ink,#302a24);color:var(--paper,#f2ede4)}
+.grim-panel{background:var(--paper,#f2ede4);color:var(--ink,#302a24);padding:0;border:1px solid var(--line);border-radius:14px;width:min(94vw,540px);max-width:96vw;max-height:88dvh;margin:auto;font:15px/1.35 system-ui;box-shadow:0 14px 50px #0004}
+.grim-panel[open]{display:flex;flex-direction:column}
+.grim-panel::backdrop{background:#180e0677}
+.grim-panel header,.grim-panel footer,.grim-panel nav{display:flex;position:static;align-items:center;gap:7px;flex-wrap:wrap;padding:10px;background:none;height:auto}
+.grim-panel header strong{flex:1;font-size:17px}
+.grim-panel header button{font-size:20px;border:0;min-width:42px}
+.grim-panel section{min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px;display:grid;grid-auto-rows:max-content;align-content:start;gap:6px;border-block:1px solid var(--line)}
+.grim-panel section button{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;text-align:left}
+.grim-panel section img{width:46px;height:46px;object-fit:cover;border-radius:4px}
+.grim-panel footer button{flex:auto;font-size:14px}
+.grim-panel button:disabled{opacity:.45}
+.block-picker section button[aria-pressed]::before{content:"";flex:none;width:15px;height:15px;border:1px solid;border-radius:3px;text-align:center;line-height:15px}
+.block-picker section button[aria-pressed=true]::before{content:"✓"}
+.device-picker aside:not([hidden]){display:flex;flex-wrap:wrap;gap:12px;padding:12px}
+.device-picker aside label{width:100%;display:flex;gap:8px;align-items:center}
+.device-picker select{background:var(--paper);color:inherit;padding:8px;border:1px solid var(--line);border-radius:6px}
+.device-picker small{padding:0 14px 10px;overflow-wrap:anywhere}
+.device-picker small:empty,.device-picker nav:empty{display:none}
+.device-picker .directory::before{content:"";flex:none;width:26px;height:17px;border-radius:2px;background:var(--accent,#896e50);clip-path:polygon(0 0,40% 0,52% 16%,100% 16%,100% 100%,0 100%)}
+.device-picker .thumbnails{grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:4px}
+.device-picker .thumbnails button:not(.more){padding:0;width:100%;aspect-ratio:1;overflow:hidden;position:relative;min-width:0;background:var(--paper-deep,#84745f22)}
+.device-picker .thumbnails img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.device-picker .thumbnails .more{grid-column:1/-1;justify-content:center}
+.device-picker section button[aria-pressed=true]::after{content:"✓";color:var(--paper);background:var(--ink);border-radius:50%;width:24px;line-height:24px;text-align:center;position:absolute;top:4px;right:4px}
