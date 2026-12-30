@@ -21,11 +21,12 @@ function fixture(options={}){
   async listBackups(){return {files:[{id:"test",name:"teste.json",size:incoming.length,modified:123}]}},
   async readBackup({id}){calls.push(["read",id]);return {session:"read",name:"teste.json",size:incoming.length}},
   async deleteBackup(data){calls.push(["delete",data])},
+  async openPicked({key,image}){calls.push(['picked',key,image]);return {session:'read',name:image?'capa.png':'item.json',size:-1,mime:image?'image/png':'application/json'}},
   async chooseBackup(){calls.push("local");return {session:"read",name:"teste.json",size:incoming.length}},
   async chooseOnlineBackup(){calls.push("online");return {session:"read",name:"teste.json",size:incoming.length}},
   async readNext(){if(cursor++)return {done:true};return {done:false,data:incoming.toString("base64")}}
  };
- const window={Capacitor:{getPlatform:()=>"android",Plugins:{GrimorioFiles:api}}};
+ const window={GrimorioPicker:options.picker,Capacitor:{getPlatform:()=>"android",Plugins:{GrimorioFiles:api}}};
  vm.runInNewContext(source,{window,Blob,File,Uint8Array,btoa,atob,Error});
  return {api:window.GrimorioAndroidFiles,chunks,calls,incoming};
 }
@@ -37,6 +38,26 @@ test("backup em blocos e autorização da pasta",async()=>{
  assert.equal(f.calls[0],"status");assert.equal(f.calls[1],"folder");
  assert.equal(f.calls[2][1].export,false);assert.equal(f.calls[2][1].size,input.length);
  assert.ok(f.calls.includes("finish"));
+});
+test("leitura por identificador mantém os bytes e não solicita autorização de backup",async()=>{
+ for(const image of [true,false]){
+  const f=fixture({ask:true}),file=await f.api.readPicked('item',image);
+  assert.deepEqual(f.calls[0],['picked','item',image]);
+  assert.equal(file.type,image?'image/png':'application/json');
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()),f.incoming);
+  assert.ok(!f.calls.includes('folder'))
+ }
+});
+test("a pasta de exportação não altera o destino dos backups",async()=>{
+ let releases=0;
+ const picker={destination:async()=>'pasta-autorizada',release:()=>releases++,folderPending:()=>{}};
+ const f=fixture({picker});
+ await f.api.download(new Blob(['{}']),'item.json');
+ await f.api.savePdf('teste.pdf',async pdf=>{await pdf.startPage({});await pdf.endPage()});
+ await f.api.saveBackup(new Blob(['{}']),'backup.json');
+ const paths=f.calls.filter(x=>Array.isArray(x)&&['begin','beginPdf'].includes(x[0])).map(x=>x[1].destination);
+ assert.deepEqual(paths,['pasta-autorizada','pasta-autorizada',undefined]);
+ assert.equal(releases,2)
 });
 test("exportação individual na pasta Grimório",async()=>{
  const f=fixture();await f.api.download(new Blob(["PDF"]),"teste.pdf");

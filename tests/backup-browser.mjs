@@ -1,8 +1,10 @@
+import {checkUpdate} from "./update-browser.mjs";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
 import {readFile,stat} from "node:fs/promises";
 import {resolve,extname,sep} from "node:path";
 import {chromium} from "playwright";
+const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const root=resolve("dist/web"),mime={".html":"text/html;charset=utf-8",".js":"text/javascript;charset=utf-8",".css":"text/css",".json":"application/json",".webmanifest":"application/manifest+json",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".woff2":"font/woff2",".woff":"font/woff"};
 const server=createServer(async(req,res)=>{
  try{
@@ -34,7 +36,8 @@ async function restore(page,payload,title){
  await page.waitForFunction(title=>JSON.parse(localStorage.getItem("grimorio-notes")||"[]").some(n=>n.title===title),title,{timeout:15000});
 }
 try{
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+ await checkUpdate(session);
  const backups=await session(async page=>{
   const result=await page.evaluate(async()=>{
    const canvas=document.createElement("canvas");canvas.width=20;canvas.height=20;canvas.getContext("2d").fillRect(0,0,20,20);
@@ -669,7 +672,7 @@ try{
    GrimorioClearThumbnails();
    return {legacy:GrimorioMedia.describe(restored).id,dedup:restored===again,boot:diagnostic.bootMs,phase:diagnostic.phases.length,version:diagnostic.version,privateData:report.includes('PRIVATE_AUDIT_NOTE'),thumbs:GrimorioThumbnailStats()};
   });
-  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,'1.0.0');assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
+  assert.equal(result.legacy,'audit-legacy-identity');assert.equal(result.dedup,true);assert.ok(Number.isFinite(result.boot));assert.ok(result.phase>0);assert.equal(result.version,version);assert.equal(result.privateData,false);assert.equal(result.thumbs.bytes,0);assert.equal(result.thumbs.count,0);assert.equal(result.thumbs.limit,4194304);
  });
  console.log("PASS: identidade de imagens legadas, diagnóstico técnico e limpeza do cache");
  // Sheet recovery and schema v8 backups retain uncommitted changes and never overwrite competing drafts.

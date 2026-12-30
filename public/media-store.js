@@ -86,8 +86,32 @@ function missingView(id,crop){
  const src='data:image/svg+xml;base64,'+btoa(svg);missingViews.set(src,{id,crop});return src;
 }
 function render(id,crop){if(crop&&(!Array.isArray(crop)||crop.length!==6||crop.some(n=>!Number.isFinite(n))||crop.slice(2).some(n=>n<=0)))throw Error('Enquadramento de imagem inválido.');const record=originals.get(id);if(!record){if(missingOriginals.has(id))return missingView(id,crop);throw Error('Imagem original indisponível: '+id);}if(!crop)return record.src;const t=token(id,crop);if(viewTokens.has(t))return viewTokens.get(t);const [x,y,w,h,iw,ih]=crop;const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="'+[x,y,w,h].join(' ')+'" width="'+Math.max(1,Math.round(w))+'" height="'+Math.max(1,Math.round(h))+'"><image width="'+iw+'" height="'+ih+'" href="'+record.src.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"/></svg>';const result='data:image/svg+xml;base64,'+btoa(svg);views.set(result,{id,crop});viewTokens.set(t,result);return result}
-function mapValue(v,fn){if(typeof v==='string')return fn(v);if(Array.isArray(v))return v.map(x=>mapValue(x,fn));if(v&&typeof v==='object'){const out={};for(const k of Object.keys(v))Object.defineProperty(out,k,{value:mapValue(v[k],fn),enumerable:true,writable:true,configurable:true});return out}return v}
-function pack(value){return mapValue(value,s=>{const replace=src=>{const d=describe(src);return d.id?token(d.id,d.crop):src};if(sources.has(s)||views.has(s)||missingViews.has(s))return replace(s);return s.includes('data:image/')?s.replace(dataPattern,replace):s})}
+function mapValue(v,fn,packing=false){if(typeof v==='string')return fn(v);if(Array.isArray(v))return v.map(x=>mapValue(x,fn,packing));if(v&&typeof v==='object'){const out={};for(const k of Object.keys(v))Object.defineProperty(out,k,{value:mapValue(packing?packedField(v,k):v[k],fn,packing),enumerable:true,writable:true,configurable:true});return out}return v}
+// Keep large note bodies and historical versions packed until they are opened.
+// A note list only needs the first image, even for a grid with many crops.
+const deferred=new WeakMap();
+function lazyNotes(rows){
+ if(!Array.isArray(rows))return unpack(rows);
+ return rows.map(raw=>{
+  if(!raw||typeof raw!=='object')return raw;
+  const fields={...raw};delete fields.contentHtml;delete fields.versions;
+  const note=unpack(fields);
+  for(const key of ['contentHtml','versions']){
+   if(!Object.hasOwn(raw,key))continue;
+   const packed=raw[key];
+   const set=value=>Object.defineProperty(note,key,{value,writable:true,enumerable:true,configurable:true});
+   const get=()=>{const value=unpack(packed);set(value);return value};
+   deferred.set(get,packed);
+   Object.defineProperty(note,key,{get,set,enumerable:true,configurable:true})
+  }
+  return note
+ })
+}
+function packedField(note,key){
+ const get=Object.getOwnPropertyDescriptor(note,key)?.get;
+ return get&&deferred.has(get)?deferred.get(get):note[key]
+}
+function pack(value){return mapValue(value,s=>{const replace=src=>{const d=describe(src);return d.id?token(d.id,d.crop):src};if(sources.has(s)||views.has(s)||missingViews.has(s))return replace(s);return s.includes('data:image/')?s.replace(dataPattern,replace):s},true)}
 function unpack(value){return mapValue(value,s=>s.includes('grim-media-v1:')?s.replace(refPattern,(_,id,crop)=>render(decodeURIComponent(id),crop?crop.split(',').map(Number):null)):s)}
 function idsIn(value){const result=new Set();JSON.stringify(value).replace(refPattern,(_,id)=>{result.add(decodeURIComponent(id));return _});return result}
 function storedRefs(){const ids=new Set();for(const k of [...keys,draftKey,noteDraftKey]){const raw=localStorage.getItem(k)||'';raw.replace(refPattern,(_,id)=>{ids.add(decodeURIComponent(id));return _})}return ids}
@@ -97,7 +121,10 @@ async function preload(){
  const wanted=[...ids];for(let start=0;start<wanted.length;start+=8){
   const batch=wanted.slice(start,start+8),requests=[];
   await transaction('readonly',s=>{for(const id of batch)requests.push(s.get(id))});
-  for(const request of requests){const row=request.result;if(row?.blob)remember(row,await dataUrl(row.blob))}
+  // Two readers overlap I/O without decoding a whole library at once.
+  for(let i=0;i<requests.length;i+=2)await Promise.all(requests.slice(i,i+2).map(async request=>{
+   const row=request.result;if(row?.blob)remember(row,await dataUrl(row.blob))
+  }))
   // Release references to the batch and allow the WebView to process pending UI work.
   if(start+8<wanted.length)await new Promise(resolve=>setTimeout(resolve,0));
  }
@@ -179,5 +206,5 @@ async function recoverMissingFiles(files){
 }
 async function recoveryAssets(){const images=[];let error=null;const rows=await transaction('readonly',s=>s.getAll());for(const row of rows||[]){try{if(!row.blob)continue;const {blob,...meta}=row;images.push({...meta,src:await dataUrl(blob)})}catch(_){error='Alguns arquivos de imagem não puderam ser lidos.'}}return {images,error}}
 function memorySummary(){return {originals:originals.size,crops:views.size,missing:missingOriginals.size,referenced:storedRefs().size}}
-window.GrimorioMedia={memorySummary,qualityMode,setQualityMode,registerImport,storageReport,optimizedLibraryCopy,missingReport,recoverMissingFiles,recoveryAssets,remember,register,inspectAssets,restoreLibrary,addLibrary,updateMeta,describe,cropView,pack,unpack,preload,migrateLegacy,isReferenced,referenceLocations,exportAssets,importAssets,idsIn,dataUrl};
+window.GrimorioMedia={lazyNotes,packedField,memorySummary,qualityMode,setQualityMode,registerImport,storageReport,optimizedLibraryCopy,missingReport,recoverMissingFiles,recoveryAssets,remember,register,inspectAssets,restoreLibrary,addLibrary,updateMeta,describe,cropView,pack,unpack,preload,migrateLegacy,isReferenced,referenceLocations,exportAssets,importAssets,idsIn,dataUrl};
 })();
